@@ -1,0 +1,44 @@
+{
+  "appId": "com.pmtarcade.app",
+  "appName": "PMT Arcade",
+  "webDir": "native-shell",
+  "server": {
+    "url": "https://pmtarcade.com",
+    "androidScheme": "https",
+    "allowNavigation": [
+      "pmtarcade.com",
+      "*.pmtarcade.com",
+      "pmt-arcade.firebaseapp.com"
+    ],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "path": "../../android",
+    "backgroundColor": "#0b1020"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0b1020",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "backgroundColor": "#0b1020",
+      "style": "DARK",
+      "overlaysWebView": false
+    }
+  }
+}

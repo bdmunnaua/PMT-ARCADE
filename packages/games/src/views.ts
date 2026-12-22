@@ -18,6 +18,9 @@ export interface CallBridgeView {
   you: number;
   round: number;
   rounds: number;
+  /** allowed calls */
+  minCall: number;
+  maxCall: number;
   dealer: number;
   phase: 'BIDDING' | 'PLAYING' | 'ROUND_END' | 'OVER';
   turn: number;
@@ -32,6 +35,8 @@ export interface CallBridgeView {
   scores: number[];
   history: { bids: number[]; tricks: number[]; delta: number[] }[];
   forfeited: boolean[];
+  /** seats on auto-play after missed turns */
+  autoPlay?: boolean[];
   winner: number | null;
   draw: boolean;
 }
@@ -43,20 +48,35 @@ export interface TwentyNineView {
   handCounts: number[];
   handNumber: number;
   dealer: number;
-  phase: 'BIDDING' | 'TRUMP' | 'PLAYING' | 'HAND_END' | 'OVER';
+  phase: 'BIDDING' | 'TRUMP' | 'DOUBLE' | 'PLAYING' | 'HAND_END' | 'OVER';
   turn: number;
   deadline: number | null;
   bid: number | null;
   bidder: number | null;
   passed: boolean[];
   bidLog: { player: number; bid: number | null }[];
-  mustBid: boolean;
   trump: Suit | null;
   trumpChosen: boolean;
-  /** the face-down trump card (bidder only) and whether it is still set aside */
+  /** the 7th card set aside face down (bidder only) and whether it is still set aside */
   trumpCard: Card | null;
   trumpFaceDown: boolean;
+  /** the trump was chosen as the 7th card */
+  seventh: boolean;
   trumpRevealed: boolean;
+  /** 1, or 2 doubled, 4 redoubled */
+  multiplier: number;
+  /** during DOUBLE: the opponents may double, then the bidder may redouble */
+  doubleStage: 'DOUBLE' | 'REDOUBLE' | null;
+  /** the last hand was thrown in without a score */
+  voidReason: 'ALL_PASS' | 'NOT_ASKED' | 'NO_OPPONENT_TRUMP' | 'SEVENTH_WEAK' | null;
+  /** the player playing a single hand this deal, and whether you may still call one */
+  single: number | null;
+  canSingle: boolean;
+  /** who asked to see the trump */
+  revealedBy: number | null;
+  /** seats on auto-play after missed turns */
+  autoPlay: boolean[];
+  maxHands: number;
   target: number;
   pairShown: { player: number; team: number } | null;
   trick: TrickPlayView[];
@@ -66,7 +86,7 @@ export interface TwentyNineView {
   canShowPair: boolean;
   teamPoints: [number, number];
   gameScore: [number, number];
-  history: { bidder: number; bid: number; target: number; trump: Suit; points: [number, number]; made: boolean }[];
+  history: { bidder: number; bid: number; target: number; trump: Suit; points: [number, number]; made: boolean; multiplier?: number; single?: boolean }[];
   winnerTeam: number | null;
   draw: boolean;
 }
@@ -97,4 +117,35 @@ export interface CarromView {
   winner: number | null;
   draw: boolean;
   baseline: { min: number; max: number; y: [number, number] };
+}
+
+export interface HazariView {
+  you: number;
+  deal: number;
+  maxDeals: number;
+  target: number;
+  dealer: number;
+  leader: number;
+  phase: 'ARRANGING' | 'REVEAL' | 'DEAL_END' | 'OVER';
+  /** end of the arranging time, or of the current player's turn to put a set down (server ms) */
+  deadline: number | null;
+  /** whose turn it is to put a set on the table */
+  turn: number | null;
+  /** the round being played: showing order and the sets already put down */
+  current: { order: number[]; groups: { player: number; cards: Card[] }[] } | null;
+  hand: Card[];
+  /** your locked groups after Up: three 3-card groups strongest first, then the 4-card group */
+  arranged: Card[][] | null;
+  /** when each player said Up (null = still arranging) */
+  upAt: (number | null)[];
+  /** rounds shown so far this deal */
+  rounds: { order: number[]; groups: Card[][]; winner: number; points: number }[];
+  dealPoints: number[];
+  scores: number[];
+  roundsWon: number[];
+  history: { dealer: number; winners: number[]; points: number[] }[];
+  forfeited: boolean[];
+  autoPlay: boolean[];
+  winner: number | null;
+  draw: boolean;
 }

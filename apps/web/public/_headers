@@ -22,5 +22,23 @@
 
 /admin
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 /admin/*
   X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+# Sign-in and account pages: never kept in browser or shared caches (found by Kita's deep test).
+/login
+  Cache-Control: no-store
+/profile
+  Cache-Control: no-store
+/wallet
+  Cache-Control: no-store
+/wallet/*
+  Cache-Control: no-store
+
+# Android app download (see /download/): served as an installable file, never cached stale.
+/download/pmtarcade.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="PMT-Arcade-1.5.apk"
+  Cache-Control: no-cache

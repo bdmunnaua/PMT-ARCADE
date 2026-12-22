@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import type { LudoView } from '@arena/games/views';
 import { Button } from '../../components/ui';
 import type { GameClientProps } from '../types';
+import { t } from '../../lib/i18n';
 import { Dice3D } from '../shared/Dice3D';
 import { playSound, useSoundOnChange } from '../shared/sound';
 import { GameMessage, seatPlayers, TurnClock } from '../shared/GameUi';
@@ -16,6 +17,12 @@ const YARD_SLOTS: [number, number][] = [
 ];
 
 /** A standing pawn: shaded cone body and glossy head in the player's colour. */
+/** A board point (in cells) turned clockwise by `quarter` × 90° around the centre. */
+function turnBoard([x, y]: [number, number], quarter: number): [number, number] {
+  for (let i = 0; i < quarter; i++) [x, y] = [15 - y, x];
+  return [x, y];
+}
+
 function Pawn({ color, id }: { color: number; id: string }) {
   const [light, base, dark] = LUDO_SHADES[color]!;
   return (
@@ -179,6 +186,8 @@ export function LudoClient({ match, room }: GameClientProps) {
     return () => clearTimeout(t);
   }, [onlyChoice, rollN, room]);
 
+  // quarter turns (clockwise) that bring your base to the bottom-left corner
+  const quarter = v ? (3 - (v.colors[Math.max(v.you, 0)] ?? 0) + 4) % 4 : 0;
   const tokens = useMemo(() => {
     if (!v) return [];
     const list: { player: number; token: number; x: number; y: number; movable: boolean }[] = [];
@@ -195,7 +204,7 @@ export function LudoClient({ match, room }: GameClientProps) {
           shown = hop.move.to;
           color = v.colors[hop.move.player]!;
         }
-        let [x, y] = tokenCell(color, shown, t);
+        let [x, y] = turnBoard(tokenCell(color, shown, t), quarter);
         const key = `${x},${y}`;
         const n = seen.get(key) ?? 0;
         seen.set(key, n + 1);
@@ -208,8 +217,8 @@ export function LudoClient({ match, room }: GameClientProps) {
     );
     // paint back-to-front so nearer pawns overlap farther ones
     return list.sort((a, b) => a.y - b.y);
-  }, [v, hop]);
-  if (!v) return <GameMessage>Waiting for all players to join the table…</GameMessage>;
+  }, [v, hop, quarter]);
+  if (!v) return <GameMessage>{t('Waiting for all players to join the table…')}</GameMessage>;
 
   const myTurn = v.turn === v.you && v.phase !== 'OVER';
   const canRoll = myTurn && v.phase === 'ROLL';
@@ -217,13 +226,13 @@ export function LudoClient({ match, room }: GameClientProps) {
   const status =
     v.phase === 'OVER'
       ? v.winner === v.you
-        ? 'You won! 🎉'
-        : `${(players[v.winner ?? 0]?.displayName || players[v.winner ?? 0]?.username)} won`
+        ? t('You won! 🎉')
+        : t('{name} won', { name: players[v.winner ?? 0]?.displayName || players[v.winner ?? 0]?.username || '' })
       : myTurn
         ? v.phase === 'ROLL'
-          ? 'Your turn — roll the die'
-          : 'Choose a token to move'
-        : `${(players[v.turn]?.displayName || players[v.turn]?.username)}'s turn`;
+          ? t('Your turn — roll the die')
+          : t('Choose a token to move')
+        : t("{name}'s turn", { name: players[v.turn]?.displayName || players[v.turn]?.username || '' });
   const turnColor = LUDO_COLORS[v.colors[v.turn] ?? 0];
 
   return (
@@ -231,7 +240,10 @@ export function LudoClient({ match, room }: GameClientProps) {
       <div className="stage-3d mx-auto w-full max-w-[560px] px-1 pt-2 pb-8">
         <div className="slab wood-frame rounded-[22px] p-[3.2%]" style={{ '--tilt': '28deg' } as CSSProperties}>
           <div className="preserve-3d relative">
-            <Board v={v} />
+            {/* turned so your colour sits bottom-left, as in Ludo King */}
+            <div style={{ rotate: `${quarter * 90}deg` }}>
+              <Board v={v} />
+            </div>
             <div className="sheen rounded-xl" />
             {tokens.map((t) => {
               const id = `pawn-${t.player}-${t.token}`;
@@ -269,13 +281,13 @@ export function LudoClient({ match, room }: GameClientProps) {
             <Dice3D value={v.dice ?? v.lastRoll?.dice ?? null} rollId={v.lastRoll?.n ?? 0} size={68} />
           </button>
           <div className="text-right text-white">
-            <p className="text-xs tracking-wide text-white/60 uppercase">{v.lastRoll ? `${players[v.lastRoll.player]?.displayName ?? 'Player'} rolled` : 'No roll yet'}</p>
+            <p className="text-xs tracking-wide text-white/60 uppercase">{v.lastRoll ? t('{name} rolled', { name: players[v.lastRoll.player]?.displayName ?? '' }) : t('No roll yet')}</p>
             <p className="text-3xl font-black">{v.lastRoll?.dice ?? '–'}</p>
             <TurnClock deadline={v.deadline} serverOffset={room.serverOffset} />
           </div>
         </div>
         <Button size="lg" className="w-full" disabled={!canRoll} onClick={roll}>
-          Roll the die
+          {t('Roll the die')}
         </Button>
         {room.lastError && <p className="text-sm text-rose-600">{room.lastError}</p>}
         <ul className="space-y-2">
@@ -283,15 +295,15 @@ export function LudoClient({ match, room }: GameClientProps) {
             <li key={p.playerNumber} className={clsx('flex items-center justify-between rounded-xl border px-3 py-2 text-sm', v.turn === i && v.phase !== 'OVER' ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10' : 'border-ink-200 dark:border-ink-700')}>
               <span className="flex items-center gap-2 font-semibold">
                 <span className="size-3.5 rounded-full shadow-[inset_-2px_-2px_3px_rgb(0_0_0/0.35)]" style={{ background: LUDO_COLORS[v.colors[i]!] }} />
-                {p.displayName || p.username} {i === v.you && <span className="text-xs text-brand-600">(you)</span>}
+                {p.displayName || p.username} {i === v.you && <span className="text-xs text-brand-600">({t('you')})</span>}
               </span>
               <span className="text-xs text-ink-500">
-                {v.eliminated[i] ? 'out' : `${v.tokens[i]!.filter((x) => x === 56).length}/4 home · ${LUDO_COLOR_NAMES[v.colors[i]!]}`}
+                {v.eliminated[i] ? t('out') : `${t('{n}/4 home', { n: v.tokens[i]!.filter((x) => x === 56).length })} · ${t(LUDO_COLOR_NAMES[v.colors[i]!]!)}`}
               </span>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-ink-500">Roll a 6 to bring a token out. 6, a capture or reaching home gives another roll. ★ squares are safe. Missing 3 turns in a row removes you from the game.</p>
+        <p className="text-xs text-ink-500">{t('Roll a 6 to bring a token out. 6, a capture or reaching home gives another roll. ★ squares are safe. Missing 3 turns in a row removes you from the game.')}</p>
       </div>
     </div>
   );

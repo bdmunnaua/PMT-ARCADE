@@ -2,6 +2,7 @@
  * Friend invites: the link a host shares (pmtarcade.com/r/CODE), the share buttons, and the
  * in-app browser problem (Google blocks sign-in inside Facebook, Messenger, Instagram, imo …).
  */
+import { isNativeApp } from './native';
 export const inviteUrl = (code: string) => `${window.location.origin}/r/${code.toUpperCase()}`;
 
 export function inviteText(host: string, gameName: string, stake: string, code: string): string {
@@ -14,6 +15,8 @@ export const isMobile = () => isAndroid() || isIOS();
 
 /** Small browsers inside other apps, where Google refuses to sign people in. */
 export function inAppBrowser(): string | null {
+  // our own Android app is a web view too, but it signs in to Google natively
+  if (isNativeApp()) return null;
   const ua = navigator.userAgent;
   if (/FBAN|FBAV|FB_IAB|FBIOS|MessengerForiOS|Messenger/i.test(ua)) return 'Facebook';
   if (/Instagram/i.test(ua)) return 'Instagram';

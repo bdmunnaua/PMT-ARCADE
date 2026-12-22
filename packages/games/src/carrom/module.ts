@@ -5,14 +5,19 @@ import { forfeit, newCarrom, passTurn, shoot, type CarromState } from './rules';
 
 export const CARROM_SHOT_MS = 30_000;
 export const CARROM_MAX_TIMEOUTS = 3;
-/** a 🤖 bot lines up its shot for this long (after the previous shot has finished rolling) */
-export const CARROM_BOT_MS = 2_500;
+/** a 🤖 bot waits this long (after the previous shot has finished rolling) before showing its aim */
+export const CARROM_BOT_MS = 1_200;
 
 export interface CarromRoomState extends CarromState {
   deadline: number | null;
   /** seats played by a 🤖 bot (absent in rooms created before bots existed) */
   bots?: boolean[];
+  /** the 🤖 bot's chosen shot while it is shown lining up (shot on the next timer) */
+  botAim?: { x: number; angle: number; power: number } | null;
 }
+
+/** how long the 🤖 bot shows its striker and aim before it shoots */
+export const CARROM_BOT_AIM_MS = 1_500;
 
 function outcomeOf(s: CarromState): MatchOutcome | undefined {
   if (s.phase !== 'OVER') return undefined;
@@ -26,7 +31,7 @@ function schedule(s: CarromState & { bots?: boolean[] }, now: number, persist: {
   const deadline = s.phase === 'OVER' ? null : now + (s.bots?.[s.turn] ? replay + CARROM_BOT_MS : CARROM_SHOT_MS);
   const out = [...persist];
   if (s.phase === 'OVER') out.push({ type: 'CARROM_FINISHED', payload: { pocketedBy: s.pocketedBy, queen: s.queen, shots: s.shots } });
-  return { state: { ...s, deadline }, timerAt: deadline, outcome: outcomeOf(s), persist: out };
+  return { state: { ...s, botAim: null, deadline }, timerAt: deadline, outcome: outcomeOf(s), persist: out };
 }
 
 export const carromModule: GameModule<CarromRoomState> = {
@@ -47,6 +52,13 @@ export const carromModule: GameModule<CarromRoomState> = {
   handleMessage(state, userId, message, ctx) {
     const player = state.players.indexOf(userId);
     const m = message as { action?: string; x?: number; angle?: number; power?: number } | null;
+    if (m?.action === 'aim') {
+      // live striker position for the opponent's screen; never changes the turn, timer or the shot itself
+      const x = Number(m.x);
+      const angle = Number(m.angle);
+      if (state.phase !== 'AIM' || state.turn !== player || !Number.isFinite(x) || !Number.isFinite(angle)) return { state, quiet: true };
+      return { state, quiet: true, broadcast: [{ kind: 'aim', player, shots: state.shots, x: Math.min(BASELINE.max, Math.max(BASELINE.min, x)), angle }] };
+    }
     if (m?.action !== 'shoot') return { state, send: [{ userId, message: { error: 'Unknown action' } }] };
     try {
       const next = shoot(state, player, Number(m.x), Number(m.angle), Number(m.power));
@@ -63,7 +75,13 @@ export const carromModule: GameModule<CarromRoomState> = {
     if (state.phase === 'OVER') return { state, timerAt: null };
     const player = state.turn;
     if (state.bots?.[player]) {
-      const aim = carromBotShot(state, ctx.random);
+      // first the bot places its striker and aims where the opponent can see it, then it shoots
+      if (!state.botAim) {
+        const aim = carromBotShot(state, ctx.random);
+        const at = ctx.now + CARROM_BOT_AIM_MS;
+        return { state: { ...state, botAim: aim, deadline: at }, timerAt: at, broadcast: [{ kind: 'aim', player, shots: state.shots, x: aim.x, angle: aim.angle }] };
+      }
+      const aim = state.botAim;
       const next = shoot(state, player, aim.x, aim.angle, aim.power);
       const shot = next.lastShot!;
       const persist = shot.pocketed.length || shot.foul ? [{ type: 'SHOT', payload: { player, pocketed: shot.pocketed, foul: shot.foul, returned: shot.returned, bot: true } }] : [];

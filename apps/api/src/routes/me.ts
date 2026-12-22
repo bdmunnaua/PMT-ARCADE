@@ -5,6 +5,9 @@ import type { AppEnv } from '../env';
 import { ok, param, parseBody, parseQuery } from '../lib/http';
 import { rateLimit, requireUser } from '../middleware';
 
+/** the Android app's FCM token (phone push notifications) */
+const pushTokenSchema = z.object({ token: z.string().min(20).max(4096), platform: z.enum(['android', 'ios']).default('android') });
+
 const markReadSchema = z.object({ ids: z.array(z.string().max(64)).max(100).optional(), all: z.boolean().optional() });
 
 export function meRoutes(auth: MiddlewareHandler<AppEnv>) {
@@ -21,6 +24,18 @@ export function meRoutes(auth: MiddlewareHandler<AppEnv>) {
     const services = c.get('services');
     const user = await services.players.updateProfile(c.get('user'), input);
     return ok(c, await services.players.me(user));
+  });
+
+  /** the Android app registers for phone notifications after sign-in, and drops the token on sign-out */
+  r.post('/me/push-tokens', rateLimit('player_message'), async (c) => {
+    const input = await parseBody(c, pushTokenSchema);
+    await c.get('services').pushTokens.register(c.get('user').id, input.token, input.platform);
+    return ok(c, { registered: true });
+  });
+  r.post('/me/push-tokens/remove', async (c) => {
+    const input = await parseBody(c, pushTokenSchema);
+    await c.get('services').pushTokens.unregister(c.get('user').id, input.token);
+    return ok(c, { removed: true });
   });
 
   r.get('/me/wallet', async (c) => ok(c, await c.get('services').wallets.getWallet(c.get('user').id)));

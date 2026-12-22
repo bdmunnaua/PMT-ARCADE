@@ -57,6 +57,11 @@ export const joinByCodeSchema = z.object({
     .regex(/^[A-Z0-9]{6}$/, 'Room codes are 6 letters/numbers.'),
 });
 
+/** invite people you have played with before to your private room */
+export const inviteToMatchSchema = z.object({
+  userIds: z.array(z.string().min(1).max(64)).min(1).max(8),
+});
+
 export const matchListQuerySchema = paginationSchema.extend({
   status: z.enum(MATCH_STATUSES).optional(),
   gameId: z.string().max(64).optional(),

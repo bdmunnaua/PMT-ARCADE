@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Helix Drop: Play Free Online, No Download | PMT Arcade</title>
+<!-- SEO -->
+<meta name="description" content="Helix Drop: free 3D helix tower game online. Spin the tower, drop the bouncing ball through the gaps, avoid the red and smash discs with combos. Play in your browser and earn PMT.">
+<link rel="canonical" href="https://pmtarcade.com/games/helix-drop/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PMT Arcade">
+<meta property="og:title" content="Helix Drop: Play Free Online, No Download | PMT Arcade">
+<meta property="og:description" content="Helix Drop: free 3D helix tower game online. Spin the tower, drop the bouncing ball through the gaps, avoid the red and smash discs with combos. Play in your browser and earn PMT.">
+<meta property="og:url" content="https://pmtarcade.com/games/helix-drop/">
+<meta property="og:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Helix Drop: Play Free Online, No Download | PMT Arcade">
+<meta name="twitter:description" content="Helix Drop: free 3D helix tower game online. Spin the tower, drop the bouncing ball through the gaps, avoid the red and smash discs with combos. Play in your browser and earn PMT.">
+<meta name="twitter:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Helix Drop", "url": "https://pmtarcade.com/games/helix-drop/", "description": "Helix Drop: free 3D helix tower game online. Spin the tower, drop the bouncing ball through the gaps, avoid the red and smash discs with combos. Play in your browser and earn PMT.", "genre": "Arcade", "gamePlatform": ["Web browser", "Android", "iOS"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pmtarcade.com/arcade-assets/og-image.png", "publisher": {"@type": "Organization", "name": "PMT Arcade", "url": "https://pmtarcade.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Games", "item": "https://pmtarcade.com/"}, {"@type": "ListItem", "position": 2, "name": "Helix Drop", "item": "https://pmtarcade.com/games/helix-drop/"}]}</script>
+<!-- /SEO -->
+<link rel="icon" href="../../arcade-assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../arcade-assets/theme.css">
+<link rel="stylesheet" href="../sdk/sdk.css">
+<style>
+  body { --game-bg: linear-gradient(180deg, #1b1446 0%, #0b0820 100%); }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<script src="../../config.js"></script>
+<script>window.ARCADE_BN = {
+  "Spin the tower and drop the ball to the bottom.": "টাওয়ার ঘুরিয়ে বলটিকে একদম নিচে নামান।",
+  "<b>Drag left or right</b> (or ← →) to spin the tower.": "টাওয়ার ঘোরাতে <b>বামে বা ডানে টানুন</b> (অথবা ← →)।",
+  "Drop through the gaps. Each disc you pass scores 10 × your combo.": "ফাঁক দিয়ে নিচে নামুন। প্রতিটি ডিস্ক পার হলে ১০ × কম্বো পয়েন্ট।",
+  "Never land on a <b>red</b> segment!": "কখনো <b>লাল</b> অংশে পড়বেন না!",
+  "Fall through 3 discs in a row and you <b>smash</b> the next one, even red.": "পরপর ৩টি ডিস্ক পার হলে পরেরটি <b>ভেঙে চুরমার</b> হবে — লাল হলেও।",
+  "Reach the <b>golden disc</b> to clear the level.": "লেভেল পার করতে <b>সোনালি ডিস্কে</b> পৌঁছান।",
+  "Hit the red!": "লালে পড়ে গেছেন!",
+  "Level": "লেভেল",
+  "Discs": "ডিস্ক",
+  "Best combo": "সেরা কম্বো",
+  "Drag to spin": "ঘোরাতে টানুন",
+  "SMASH!": "চুরমার!",
+  "ON FIRE!": "আগুন!",
+  "Level clear!": "লেভেল পার!"
+};</script>
+<script src="../sdk/sdk.js"></script>
+<script>
+(() => {
+  'use strict';
+  const BN = window.ARCADE_BN || {};
+  const L = (s) => (document.documentElement.lang === 'bn' && BN[s]) || s;
+  const canvas = document.getElementById('c');
+  const TAU = Math.PI * 2, CX = 200, R = 150, RI = 36, PR = 30, K = 0.36, TH = 20, SP = 170, SEG = 12, SA = TAU / SEG;
+  const RB = 96, BR = 13, GRAV = 2400, VB = 700, VMAX = 1150;
+  let view, ctx, W = 400, Hh = 760, poleG, bgG, bgLv = -1;
+  let discs, pieces, parts, trail, rot = 0, by, vy, camY, alive, level, genLv, genY, streak, bestStreak, passed, lvPassed, lvTotal;
+  let squash = 0, clock = 0, lastT, shake = 0, run = 0, deadT = 0, drag = null, keyDir = 0, hintT = 0;
+  const mod = (a) => ((a % TAU) + TAU) % TAU;
+  const hueOf = (lv) => (190 + lv * 47) % 360;
+  const discsIn = (lv) => Math.min(32, 10 + lv * 2);
+
+  /* ---------- tower ---------- */
+  function buildLevel(lv, y0) {
+    const n = discsIn(lv);
+    let prev = null;
+    for (let i = 0; i < n; i++) {
+      const segs = new Array(SEG).fill(0);
+      const gw = lv <= 2 ? 3 : lv <= 5 ? 2 : Math.random() < 0.6 ? 2 : 1, g0 = (Math.random() * SEG) | 0;
+      for (let k = 0; k < gw; k++) segs[(g0 + k) % SEG] = 1;
+      if (lv === 1 && Math.random() < 0.35) segs[(g0 + 6) % SEG] = 1;
+      const off = Math.random() * TAU, d = { y: y0 + i * SP, off, segs, spin: 0, spinA: 0, lv, splats: [] };
+      // the spot straight under the previous disc's gap is never red
+      const safe = new Set();
+      if (prev) prev.segs.forEach((s, k) => { if (s === 1) [-0.45, 0, 0.45].forEach((e) => safe.add(Math.floor(mod(prev.off + (k + 0.5 + e) * SA - off) / SA) % SEG)); });
+      let dc = lv === 1 && i < 3 ? 0 : Math.min(5, (Math.random() * (1.2 + lv * 0.75)) | 0), tries = 0;
+      while (dc > 0 && tries++ < 50) { const k = (Math.random() * SEG) | 0; if (segs[k] === 0 && !safe.has(k)) { segs[k] = 2; dc--; } }
+      if (lv >= 4 && Math.random() < Math.min(0.45, (lv - 3) * 0.1)) d.spin = (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.min(1, lv * 0.05));
+      discs.push(d); prev = d;
+    }
+    discs.push({ y: y0 + n * SP, off: 0, segs: new Array(SEG).fill(3), spin: 0, spinA: 0, lv, splats: [], fin: true });
+    return y0 + (n + 1) * SP;
+  }
+  const segAt = (d) => Math.floor(mod(Math.PI / 2 - rot - d.off - d.spinA) / SA) % SEG;
+
+  function reset() {
+    run++;
+    discs = []; pieces = []; parts = []; trail = [];
+    level = 1; genLv = 1; streak = 0; bestStreak = 0; passed = 0; lvPassed = 0; lvTotal = discsIn(1);
+    alive = true; squash = 0; shake = 0; deadT = 0; hintT = 0; keyDir = 0; drag = null;
+    genY = buildLevel(genLv++, 0);
+    const d0 = discs[0], k = d0.segs.findIndex((s, i) => s === 0 && d0.segs[(i + 1) % SEG] === 0);
+    rot = Math.PI / 2 - d0.off - (Math.max(0, k) + 0.5) * SA;
+    by = -110; vy = 0; camY = by - Hh * 0.32;
+    Arcade.setStat('lv', 'Level', '1');
+  }
+
+  /* ---------- effects ---------- */
+  function colOf(d, s, top) {
+    if (s === 2) return top ? '#f43f5e' : '#9f1239';
+    if (s === 3) return top ? '#fbbf24' : '#b45309';
+    return `hsl(${hueOf(d.lv)} ${top ? '78% 64%' : '62% 40%'})`;
+  }
+  function shatter(d, power) {
+    const base = rot + d.off + d.spinA;
+    d.segs.forEach((s, k) => {
+      if (s === 1) return;
+      pieces.push({ a: base + (k + 0.5) * SA, r: 0, y: d.y, vr: (160 + Math.random() * 160) * power, vy: -(60 + Math.random() * 180) * power, va: (Math.random() - 0.5) * 2, life: 0.8, top: colOf(d, s, true) });
+    });
+  }
+  function burst(x, y, col, n, sp = 220) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = sp * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.4, life: 0.4 + Math.random() * 0.4, col, sz: 2 + Math.random() * 3.5 }); }
+  }
+  function say(text, col, dy = 0) { const p = view.toStage(CX, by - camY - 50 + dy); Arcade.floatText(p.x, p.y, text, col); }
+
+  /* ---------- crossing a disc ---------- */
+  function cross(d) {
+    if (d.fin) {
+      shatter(d, 1.4); d.gone = true; streak = 0;
+      const b = 100 + 20 * Math.min(level, 20);
+      Arcade.addScore(b); level++; lvPassed = 0; lvTotal = discsIn(level);
+      Arcade.setStat('lv', 'Level', String(level));
+      Arcade.sfx('level'); Arcade.vibrate(40); Arcade.confetti(70); shake = 0.2;
+      say(L('Level clear!') + ' +' + b, '#fde68a');
+      return false;
+    }
+    const s = d.segs[segAt(d)];
+    if (streak >= 3) {
+      shatter(d, 1.3); d.gone = true; passed++; if (d.lv === level) lvPassed++;
+      Arcade.addScore(50); Arcade.sfx('combo', 9); Arcade.vibrate(35); shake = 0.28;
+      burst(CX, d.y + RB * K, '#fb923c', 24, 300);
+      say(L('SMASH!') + ' +50', '#fb923c');
+      streak = 0; by = d.y; vy = -VB; squash = 0.12;
+      return true;
+    }
+    if (s === 1) {
+      streak++; bestStreak = Math.max(bestStreak, streak); passed++; if (d.lv === level) lvPassed++;
+      const pts = 10 * streak; Arcade.addScore(pts);
+      shatter(d, 0.7); d.gone = true;
+      Arcade.sfx('pop', streak * 3);
+      say('+' + pts + (streak > 1 ? ' ×' + streak : ''), streak > 1 ? '#fde68a' : '#fff');
+      if (streak === 3) { Arcade.sfx('whoosh'); Arcade.vibrate(20); say(L('ON FIRE!'), '#fb923c', -34); }
+      return false;
+    }
+    if (s === 2) {
+      alive = false; deadT = 0; by = d.y; vy = 0; shake = 0.45;
+      burst(CX, d.y + RB * K - BR, '#f43f5e', 30, 280); burst(CX, d.y + RB * K - BR, '#fff', 14, 200);
+      Arcade.sfx('hit'); Arcade.vibrate(130);
+      const my = run;
+      setTimeout(function fin() {
+        if (my !== run || Arcade.state === 'over' || Arcade.state === 'idle') return;
+        if (Arcade.state === 'paused') { setTimeout(fin, 300); return; }
+        Arcade.gameOver(Arcade.score, { title: 'Hit the red!', stats: [['Level', level], ['Discs', passed], ['Best combo', '×' + bestStreak]], meta: { level, discs: passed, combo: bestStreak } });
+      }, 1000);
+      return true;
+    }
+    // solid: bounce and leave a splat
+    by = d.y; vy = -VB; streak = 0; squash = 0.12;
+    d.splats.push({ a: mod(Math.PI / 2 - rot - d.off - d.spinA), s: 0.8 + Math.random() * 0.4 });
+    if (d.splats.length > 5) d.splats.shift();
+    Arcade.sfx('bounce');
+    burst(CX, d.y + RB * K, `hsl(${hueOf(d.lv) + 180} 90% 70%)`, 6, 120);
+    return true;
+  }
+
+  /* ---------- update ---------- */
+  function update(dt) {
+    clock += dt; shake = Math.max(0, shake - dt); squash = Math.max(0, squash - dt);
+    parts = parts.filter((p) => { p.life -= dt; p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.life > 0; });
+    if (!discs) return;
+    if (Arcade.state !== 'paused') pieces = pieces.filter((p) => { p.life -= dt; p.r += p.vr * dt; p.vy += 900 * dt; p.y += p.vy * dt; p.a += p.va * dt; return p.life > 0; });
+    if (!Arcade.playing) { if (Arcade.state === 'idle') rot += dt * 0.5; return; }
+    if (!alive) { deadT += dt; return; }
+    hintT += dt;
+    if (keyDir) rot -= keyDir * 4.2 * dt;
+    for (const d of discs) if (d.spin) d.spinA += d.spin * dt;
+    vy = Math.min(VMAX, vy + GRAV * dt);
+    const ny = by + vy * dt;
+    let stop = false;
+    if (vy > 0) for (const d of discs) {
+      if (d.gone || d.y <= by || d.y > ny) continue;
+      if (cross(d)) { stop = true; break; }
+    }
+    if (!stop) by = ny;
+    if (!alive) return;
+    if (streak > 0 || vy > 900) { trail.push(by); if (trail.length > 9) trail.shift(); } else if (trail.length) trail.shift();
+    if (streak >= 3 && Math.random() < 0.8) parts.push({ x: CX + (Math.random() - 0.5) * 16, y: by + RB * K - BR, vx: (Math.random() - 0.5) * 60, vy: -120 - Math.random() * 80, life: 0.35, col: Math.random() < 0.5 ? '#fb923c' : '#fde047', sz: 3 + Math.random() * 3 });
+    const target = by - Hh * 0.32;
+    if (target > camY) camY += (target - camY) * Math.min(1, dt * 10);
+    while (genY < by + Hh * 2) genY = buildLevel(genLv++, genY);
+    if (discs.length > 40) discs = discs.filter((d) => !d.gone && d.y > camY - 300);
+  }
+
+  /* ---------- draw ---------- */
+  function ring(cy, a0, a1, r0, r1) {
+    ctx.beginPath();
+    for (let i = 0; i <= 5; i++) { const a = a0 + ((a1 - a0) * i) / 5; ctx.lineTo(CX + Math.cos(a) * r1, cy + Math.sin(a) * r1 * K); }
+    for (let i = 5; i >= 0; i--) { const a = a0 + ((a1 - a0) * i) / 5; ctx.lineTo(CX + Math.cos(a) * r0, cy + Math.sin(a) * r0 * K); }
+    ctx.closePath();
+  }
+  function band(cy, a0, a1) { // outer wall, only where it faces the camera
+    const pts = [];
+    for (let i = 0; i <= 6; i++) { const a = a0 + ((a1 - a0) * i) / 6; if (Math.sin(a) >= -0.02) pts.push(a); }
+    if (pts.length < 2) return false;
+    ctx.beginPath();
+    pts.forEach((a) => ctx.lineTo(CX + Math.cos(a) * R, cy + Math.sin(a) * R * K));
+    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(CX + Math.cos(pts[i]) * R, cy + Math.sin(pts[i]) * R * K + TH);
+    ctx.closePath(); return true;
+  }
+  function drawSeg(d, k, cy, base) {
+    const s = d.segs[k], a0 = base + k * SA, a1 = a0 + SA;
+    const pulse = s === 2 ? 0.5 + 0.5 * Math.sin(clock * 7) : 0;
+    if (band(cy, a0, a1)) { ctx.fillStyle = colOf(d, s, false); ctx.fill(); }
+    ring(cy, a0, a1, RI, R);
+    ctx.fillStyle = s === 2 ? `hsl(350 90% ${54 + pulse * 10}%)` : colOf(d, s, true); ctx.fill();
+    if (s === 2) { ctx.strokeStyle = `rgba(255,200,210,${0.35 + pulse * 0.4})`; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else if (s === 3) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  }
+  function drawSplats(d, cy, base, front) {
+    for (const sp of d.splats) {
+      const a = base + sp.a;
+      if ((Math.sin(a) >= 0) !== front) continue;
+      const ok = d.segs[Math.floor(mod(sp.a - 0) / SA) % SEG] !== 1;
+      if (!ok) continue;
+      ctx.fillStyle = `hsla(${hueOf(d.lv) + 180} 85% 45% / .55)`;
+      ctx.beginPath(); ctx.ellipse(CX + Math.cos(a) * RB, cy + Math.sin(a) * RB * K, 15 * sp.s, 15 * sp.s * K, 0, 0, TAU); ctx.fill();
+    }
+  }
+  function drawPole(y0, y1) { ctx.fillStyle = poleG; ctx.fillRect(CX - PR, y0, PR * 2, y1 - y0); }
+  function drawDisc(d) {
+    const cy = d.y - camY, base = rot + d.off + d.spinA, front = [];
+    for (let k = 0; k < SEG; k++) {
+      if (d.segs[k] === 1) continue;
+      if (Math.sin(base + (k + 0.5) * SA) < 0) drawSeg(d, k, cy, base); else front.push(k);
+    }
+    drawSplats(d, cy, base, false);
+    drawPole(cy - SP, cy);
+    for (const k of front) drawSeg(d, k, cy, base);
+    drawSplats(d, cy, base, true);
+  }
+  function drawBall() {
+    if (!alive) return;
+    const fire = streak >= 3, x = CX, y = by - camY + RB * K;
+    trail.forEach((ty, i) => {
+      ctx.globalAlpha = ((i + 1) / trail.length) * 0.35;
+      ctx.fillStyle = fire ? '#fb923c' : '#e0f2fe';
+      ctx.beginPath(); ctx.arc(x, ty - camY + RB * K - BR, BR * (0.5 + (0.5 * (i + 1)) / trail.length), 0, TAU); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    const q = squash > 0 ? Math.sin((squash / 0.12) * Math.PI) * 0.28 : 0, rx = BR * (1 + q), ry = BR * (1 - q);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.9, rx * 0.3, 0, 0, TAU); ctx.fill();
+    const g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 1.35, 1, x, y - ry, rx * 1.1);
+    if (fire) { g.addColorStop(0, '#fff7ed'); g.addColorStop(0.45, '#fb923c'); g.addColorStop(1, '#c2410c'); ctx.shadowColor = '#fb923c'; ctx.shadowBlur = 22; }
+    else { const h = hueOf(level) + 180; g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, `hsl(${h} 85% 66%)`); g.addColorStop(1, `hsl(${h} 70% 38%)`); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - ry, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+  function drawHud() {
+    const y = 30, x0 = 70, x1 = 330, h = hueOf(level), k = Math.min(1, lvPassed / lvTotal);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - 6, x1 - x0, 12, 6) : ctx.rect(x0, y - 6, x1 - x0, 12); ctx.fill();
+    ctx.fillStyle = `hsl(${h} 80% 62%)`; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y - 6, Math.max(12, (x1 - x0) * k), 12, 6) : ctx.rect(x0, y - 6, (x1 - x0) * k, 12); ctx.fill();
+    [[x0 - 4, level, `hsl(${h} 80% 62%)`], [x1 + 4, level + 1, 'rgba(255,255,255,.25)']].forEach(([cx, n, c]) => {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, y, 17, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '800 15px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, cx, y + 1);
+    });
+    if (streak > 1 && alive) { ctx.fillStyle = streak >= 3 ? '#fb923c' : '#fde68a'; ctx.font = '800 22px Outfit, sans-serif'; ctx.fillText('×' + streak, CX, 64); }
+    if (Arcade.playing && hintT < 3.5) {
+      ctx.globalAlpha = 0.55 + 0.45 * Math.sin(clock * 5); ctx.fillStyle = '#fff'; ctx.font = '700 18px Outfit, sans-serif';
+      ctx.fillText('⟵  ' + L('Drag to spin') + '  ⟶', CX, Hh - 50); ctx.globalAlpha = 1;
+    }
+  }
+  function draw() {
+    if (bgLv !== level) {
+      bgLv = level; const h = hueOf(level || 1);
+      bgG = ctx.createLinearGradient(0, 0, 0, Hh); bgG.addColorStop(0, `hsl(${h + 30} 45% 24%)`); bgG.addColorStop(1, `hsl(${h + 60} 50% 8%)`);
+    }
+    ctx.save();
+    ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, Hh);
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 24, (Math.random() - 0.5) * shake * 24);
+    // drifting background dots for depth
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    for (let i = 0; i < 14; i++) { const yy = mod(i * 97 - camY * 0.25) % (Hh + 40) - 20; ctx.beginPath(); ctx.arc((i * 71) % W, yy, 2 + (i % 4), 0, TAU); ctx.fill(); }
+    if (discs) {
+      drawPole(-40, Hh + 40);
+      let ballDone = false;
+      for (let i = discs.length - 1; i >= 0; i--) {
+        const d = discs[i];
+        if (d.gone) continue;
+        const cy = d.y - camY;
+        if (!ballDone && d.y < by) { drawBall(); ballDone = true; }
+        if (cy < -80 || cy > Hh + 80) continue;
+        drawDisc(d);
+      }
+      if (!ballDone) drawBall();
+      for (const p of pieces) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6));
+        const cy = p.y - camY, r = (R + RI) / 2 + p.r;
+        ring(cy, p.a - SA * 0.42, p.a + SA * 0.42, Math.max(RI, r - 55), r + 55); ctx.fillStyle = p.top; ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2.5); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.sz / 2, p.y - camY - p.sz / 2, p.sz, p.sz); }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (discs) drawHud();
+  }
+  function loop(ts) {
+    const dt = Math.min(0.033, (ts - (lastT || ts)) / 1000); lastT = ts;
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- input ---------- */
+  canvas.addEventListener('pointerdown', (e) => { if (!Arcade.playing) return; try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } drag = e.clientX; hintT = 9; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (drag === null || !Arcade.playing || !alive) return;
+    const dx = e.clientX - drag; drag = e.clientX;
+    rot -= (dx / view.scale) * 0.0135;
+  });
+  const endDrag = () => (drag = null);
+  canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+  window.addEventListener('keydown', (e) => {
+    const k = e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' ? -1 : e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' ? 1 : 0;
+    if (!k || !Arcade.playing) return;
+    e.preventDefault(); keyDir = k; hintT = 9;
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' ? -1 : e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' ? 1 : 0;
+    if (k && k === keyDir) keyDir = 0;
+  });
+  window.addEventListener('blur', () => { keyDir = 0; drag = null; });
+
+  Arcade.init({
+    id: 'helix-drop',
+    subtitle: 'Spin the tower and drop the ball to the bottom.',
+    howTo: ['<b>Drag left or right</b> (or ← →) to spin the tower.', 'Drop through the gaps. Each disc you pass scores 10 × your combo.', 'Never land on a <b>red</b> segment!', 'Fall through 3 discs in a row and you <b>smash</b> the next one, even red.', 'Reach the <b>golden disc</b> to clear the level.'],
+    onStart() { reset(); },
+    onPause() { keyDir = 0; drag = null; },
+  });
+  view = Arcade.fitCanvas(canvas, {
+    w: 400, minH: 640, maxH: 860, pad: 0,
+    onResize: (v) => { ctx = v.ctx; Hh = v.h; bgLv = -1; poleG = ctx.createLinearGradient(CX - PR, 0, CX + PR, 0); poleG.addColorStop(0, '#cbd5e1'); poleG.addColorStop(0.35, '#ffffff'); poleG.addColorStop(1, '#94a3b8'); },
+  });
+  ctx = view.ctx; Hh = view.h;
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

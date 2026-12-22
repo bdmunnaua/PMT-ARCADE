@@ -9,6 +9,7 @@
 | game-05 | Carrom | 2 | room (PvP) | `packages/games/src/carrom/` | `apps/web/src/games/carrom/` |
 | game-06 | Chess | 2 | room (PvP) | `packages/games/src/chess/` | `apps/web/src/games/chess/` |
 | game-07 … 10 | free slots | | | | |
+| game-07 | Hazari (হাজারী) | 4 | room (PvP, individual) | `packages/games/src/hazari/` | `apps/web/src/games/hazari/` |
 
 Every room game is **server-authoritative**: dice, shuffles and physics run in the GameRoom Durable Object with a cryptographic random source; the browser only sends intentions (roll, play this card, shoot at this angle) and every move is validated. Outcomes go through `validateResult` and then the single settlement service (1% fee, exactly once).
 
@@ -24,18 +25,37 @@ Idle players never freeze a table: each module sets a **turn timer**; when it fi
 - 2 players sit on opposite colours. First player with all four tokens home wins the whole pot (minus 1%).
 - Timer: 12 s to roll, 15 s to move (auto-played if missed). Three missed turns in a row → removed from the game; the last player left wins.
 
-## Call Bridge (Call Break, Bangladesh style)
-- 52 cards, 13 each, ♠ always trump; redeal if any hand has no spade.
-- Each player calls 1–13 tricks. Follow suit and beat the winning card if you can; if you can't follow you must trump (overtrumping if possible; if no spade can win you may discard).
-- Round score: made → +call (+0.1 per extra trick); missed → −call. 5 rounds; highest total wins the pot; equal top scores → draw (refund).
-- Timer: 20 s per call/card (auto-played). A forfeiting player is auto-played and cannot win.
+## Call Bridge (Bangladesh style)
+Rules follow the Bangladeshi game (Pagat's Bangladeshi informants and the Bangladeshi apps), not Nepali Call Break. Sources and the comparison: [research/call-bridge.md](research/call-bridge.md).
+- 52 cards, 13 each, ♠ always trump; redeal if any hand has no spade. Turns pass to the **right** (anticlockwise): the table draws the next seat on your right.
+- Each player calls **2–8** tricks. Follow suit if you can, with any card of that suit (no need to beat the trick). If you can't follow you must play a spade that beats the spades already played (any spade if none); if no spade can win you may play any card.
+- Round score: exactly the call or one more trick → **+call** (a call of 8 → **+13**); fewer, or two or more extra tricks → **−call**. 5 rounds (app style; at home Bangladeshi players often play to a target score); highest total wins the pot. Equal top scores → more calls made wins, then the better last round; still equal → draw (refund).
+- The first dealer is random. Bots (and idle or disconnected seats) estimate calls from aces, guarded kings, spades and short suits, and shed winners once they have their call.
+- Timer: 20 s per call/card (auto-played). After 3 missed turns a seat is on **auto-play** (6 s per turn, badge on the seat); playing a card or reconnecting takes it back. **Leave game** forfeits: the seat is auto-played and cannot win.
 
-## Twenty-Nine (29)
-- 32 cards (7–A); rank J 9 A 10 K Q 8 7; points J3 9:2 A1 10:1 = 28 per hand. Partners sit opposite (seats 1 & 3 vs 2 & 4).
-- 4 cards each (redealt if anyone's four cards hold no points) → bidding 16–28 (if the first three pass, the fourth must bid 16) → the bidder sets **one of their four cards face down**: its suit is trump. That card stays out of their hand until the trump is revealed → 4 more cards each.
-- Follow suit. If you can't, you may **call the trump open**; the face-down card goes back to the bidder and you must play a trump if you hold one. Before the reveal trumps have no power. If nobody calls it, the bidder plays the face-down card in the last trick (it is revealed and counts as trump).
-- **Pair** (K+Q of trump, after the reveal, once your team has won a trick after the reveal): target −4 for the bidding team, +4 against it.
-- Bidding team reaches the target → +1 game point, otherwise −1. First team to +6 wins (−6 loses); after 12 hands the higher score wins, tie = draw.
+## Hazari (হাজারী) (Bangladesh style)
+Sources and design: [research/hazari.md](research/hazari.md), screen: [research/hazari-ui.md](research/hazari-ui.md).
+- 52 cards, 13 each, 4 players alone; turns pass to the **right** (anticlockwise). Random first dealer, then the deal passes to the right.
+- **Arranging (2.5 minutes):** split the 13 cards into three groups of 3 and one group of 4 and say **Up (আপ)**. Tap two cards to swap them; **Auto** suggests the best three arrangements. The server shows your 3-card groups strongest first; the 4-card group counts as its best 3 cards and must be your weakest (the screen warns and Up stays off until it is).
+- **Hands, high → low:** Trio (ট্রায়) > Colour run > Run > Colour > Pair > Indi. Runs: A-K-Q > A-2-3 > K-Q-J > … > 4-3-2; K-A-2 is not a run. Suits never break ties.
+- **Four rounds, turn by turn:** starting with the leader (round 1: the player after the dealer) and going to the right, each player **taps to put their next set on the table** (15 s turn; bots and auto-play seats after ~1.3 s). Everyone sees each set as it goes down; when the round is decided the winner's set glows with the points and the cards slide to the winner, whose seat shows a pile with the points won this deal (tap a pile to see that player's sets). **Leave game** forfeits and takes you back to the games. The strongest set takes all cards shown, an **equal set shown later wins**, and the winner puts first in the next round.
+- **Points:** A K Q J 10 = 10, 2–9 = 5 (360 per deal). After a deal in which someone reaches **1000**, the highest total wins; at most **12 deals**. Equal top totals: more rounds won, then the better last deal; still equal → draw (refund).
+- Time running out uses your last legal arrangement (sent as a draft while you arrange) or the best one; after 2 missed timers in a row you are on auto-play until you press Up again or reconnect. **Leave game** forfeits (your seat is arranged automatically and cannot win).
+- **Bots** try all 200,200 ways to split their hand and pick by the chance of beating three opponents in each round (tables from self-play: `scripts/hazari-bot-tables.ts`), choosing among the best three so they don't look identical, and say Up after 3–8 s.
+- The result is validated by replaying every deal (cards, legal groups, round winners, points).
+
+## Twenty-Nine (29) (Bangladesh style)
+Sources and the comparison: [research/twenty-nine.md](research/twenty-nine.md).
+- 32 cards (7–A); rank J 9 A 10 K Q 8 7; points J3 9:2 A1 10:1 = 28 per hand. Partners sit opposite (seats 1 & 3 vs 2 & 4). Turns pass to the **right** (anticlockwise).
+- 4 cards each (reshuffled if the first or second bidder's four hold no points) → bidding 16–28 (raise or pass). **If the first three pass, the cards are thrown in** (the dealer may not bid alone) and the next dealer deals. The first dealer is random.
+- The bidder secretly picks the **trump colour and keeps all their cards** — or the **7th card**: their 7th card (3rd of the second four) is set aside face down, unseen even by the bidder until the second four are dealt, and its suit is trump. With the 7th card the hand is thrown in if the bidder holds no point card of trump besides it, and if nobody asks for the trump before the bidder runs out of cards.
+- **Double / redouble:** an opponent may double (hand worth ±2), then the bidder or their partner may redouble (±4); 10 s each. Then 4 more cards each. If the bidder's opponents hold **no trump, or only the 7**, the hand is thrown in.
+- Follow suit. If you can't, you may **ask to see the trump** ("show colour"); you must then play a trump if you hold one. Before that trumps have no power. **If nobody ever asks, the hand is cancelled** (with the 7th card, the bidder plays it in the last trick and it counts as trump).
+- **Marriage** (ম্যারেজ, K+Q of trump), shown once a trick has finished after the trump was shown: target −4 for the bidding team (no effect for bids of 16–18), +4 against it (max 28).
+- Bidding team reaches the target → +1 game point (×2 / ×4), otherwise −1. First team to +6 wins (−6 loses); after 12 played hands (or 24 deals including thrown-in ones) the higher score wins, tie = draw.
+- **Single hand:** before the first card anyone may play alone without trump (partner sits out, declarer leads): all 8 tricks → +3, the first lost trick ends it with −3.
+- The table announces each hand's result (made / missed with points, or why it was thrown in), who asked for the trump and who showed a marriage; **Last trick** can be opened at any time.
+- Bots bid on the strength of their first four cards, pick their longest suit as trump, ask for the trump when they cannot follow, show a marriage, and never double. Missed turns → auto-play as in Call Bridge; **Leave game** forfeits for the team.
 - Settlement: both partners win; pot minus 1% split equally (4 × 1,000 → each winner 1,980). A player who leaves forfeits for the team.
 
 ## Carrom

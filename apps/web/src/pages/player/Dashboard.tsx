@@ -5,6 +5,7 @@ import { TX_CATEGORY_LABELS } from '@arena/shared';
 import { useAuth, useMe } from '../../auth/AuthProvider';
 import { Amount } from '../../components/Common';
 import { CheckinCard, InviteCard } from '../../components/Arcade';
+import { AndroidAppBanner } from '../../components/AppBanner';
 import { useWallet } from '../../components/Wallet';
 import { TournamentBanner } from '../../components/Tournament';
 import { ButtonLink, Card, CardHeader, DataTable, StatCard, StatusBadge } from '../../components/ui';
@@ -23,6 +24,7 @@ export function DashboardPage() {
   const s = me.stats;
   return (
     <div className="space-y-6">
+      <AndroidAppBanner />
       <div className="hero-gradient relative overflow-hidden rounded-3xl p-6 text-white sm:p-8">
         <p className="text-sm font-medium text-white/70">{t('Player #{n}', { n: String(me.playerNumber) })}</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{t('Welcome back, {name}', { name: me.displayName })}</h1>
@@ -50,7 +52,7 @@ export function DashboardPage() {
 
       <TournamentBanner />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <CheckinCard />
         <InviteCard />
       </div>
@@ -62,7 +64,7 @@ export function DashboardPage() {
         <StatCard label={t("Win rate")} value={percentFromBps(s.winRateBps)} hint={t('{n} draws', { n: s.draws })} icon={<Percent className="size-5" />} tone="sky" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader title={t("Recent matches")} actions={<ButtonLink to="/matches" variant="ghost" size="sm">{t("View all")}</ButtonLink>} />
           <DataTable

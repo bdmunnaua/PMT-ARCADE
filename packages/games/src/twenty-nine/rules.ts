@@ -1,17 +1,29 @@
 /**
  * Twenty-Nine (29), Bangladesh style — 4 players in 2 teams (seats 0 & 2 vs 1 & 3).
+ * See docs/research/twenty-nine.md for sources.
  *  - 32 cards (7–A). Rank high→low: J 9 A 10 K Q 8 7. Points: J=3, 9=2, A=1, 10=1 (28 per hand).
- *  - 4 cards each, then bidding 16–28 (pass allowed; if the first three pass the fourth must bid 16).
- *  - The cards are redealt if any player's first four cards hold no points.
- *  - The highest bidder places one of their four cards face down: its suit is trump. That card is
- *    out of their hand until the trump is revealed; then it returns to their hand. Then 4 more cards each.
- *  - Must follow suit. A player who cannot follow may call the trump open ("reveal"); the player
- *    who reveals must then play a trump if they hold one. Before the reveal, trumps have no power.
- *    If nobody reveals, the bidder plays the face-down card in the last trick, which reveals it.
- *  - Pair: after the reveal, a player holding K+Q of trump may show it once their team has won a
- *    trick after the reveal: target −4 if they are the bidding team (min 16), +4 otherwise (max 28).
- *  - The bidding team needs ≥ target points: made → +1 game point, failed → −1.
- *  - First team to +6 wins (a team at −6 loses). After 12 hands the higher game score wins; equal → draw.
+ *  - Turns pass to the right (anticlockwise): the table draws seat+1 on your right.
+ *  - 4 cards each (reshuffled if the first or second bidder's four hold no points), then bidding
+ *    16–28 (raise or pass). If the first three pass, the cards are thrown in (the dealer may not
+ *    bid alone) and the next dealer deals.
+ *  - The highest bidder chooses the trump colour secretly and keeps all their cards — or picks the
+ *    "7th card": their 7th card (3rd of the second four) is set aside face down and its suit is trump.
+ *  - Double / redouble: before the second four cards, an opponent may double (±2) and then the
+ *    bidder or their partner may redouble (±4). The 7th card stays unseen until then.
+ *  - 4 more cards each. If the bidder's opponents hold no trump, or only the 7 of trump, the hand
+ *    is thrown in; with the 7th card it is also thrown in when the bidder holds no point card of
+ *    trump besides it.
+ *  - Single hand: before the first card, any player may play alone without trump (partner sits
+ *    out) and must win all 8 tricks: +3, otherwise −3 for their team.
+ *  - Must follow suit. A player who cannot follow may ask for the trump ("show colour"); they must
+ *    then play a trump if they hold one. Before that, trumps have no power. If nobody ever asks,
+ *    the hand is thrown in.
+ *  - Marriage (ম্যারেজ, K+Q of trump in one hand): may be shown once a trick has finished after the
+ *    trump was shown: target −4 for the bidding team (no effect when they bid 16–18), +4 for the
+ *    other team (max 28).
+ *  - The bidding team needs ≥ target points: made → +1 game point, failed → −1 (×2 doubled, ×4 redoubled).
+ *  - First team to +6 wins (a team at −6 loses). After 12 played hands (or 24 deals including thrown-in
+ *    hands) the higher game score wins; equal → draw.
  */
 import { makeDeck, nextSeat, rankOf, shuffle, SUITS, suitOf, type Card, type Suit } from '../common/cards';
 
@@ -21,6 +33,12 @@ export const TN_MIN_BID = 16;
 export const TN_MAX_BID = 28;
 export const TN_WIN_SCORE = 6;
 export const TN_MAX_HANDS = 12;
+/** bids up to this get no target reduction from the bidding team's own marriage */
+export const TN_NO_PAIR_BELOW = 18;
+
+/** why a hand was thrown in without a score */
+export type VoidReason = 'ALL_PASS' | 'NOT_ASKED' | 'NO_OPPONENT_TRUMP' | 'SEVENTH_WEAK';
+export const TN_SINGLE_SCORE = 3;
 
 const power = (c: Card) => TN_RANKS.length - TN_RANKS.indexOf(rankOf(c) as (typeof TN_RANKS)[number]);
 export const cardPoints = (c: Card) => TN_POINTS[rankOf(c)] ?? 0;
@@ -37,18 +55,30 @@ export interface TwentyNineState {
   hand: number;
   hands: Card[][];
   pending: Card[][];
-  phase: 'BIDDING' | 'TRUMP' | 'PLAYING' | 'HAND_END' | 'OVER';
+  phase: 'BIDDING' | 'TRUMP' | 'DOUBLE' | 'PLAYING' | 'HAND_END' | 'OVER';
   turn: number;
   bid: number | null;
   bidder: number | null;
   passed: boolean[];
   bidLog: { player: number; bid: number | null }[];
   trump: Suit | null;
-  /** the bidder's face-down trump card while it is set aside (null once back in the hand) */
+  /** "7th card" trump: the bidder's set-aside card while it is face down (null once back in the hand) */
   trumpCard: Card | null;
+  /** the trump was chosen as the 7th card */
+  seventh?: boolean;
   trumpRevealed: boolean;
-  /** per team: won a trick after the trump was revealed (needed to show a pair) */
-  wonAfterReveal: [boolean, boolean];
+  /** a trick has finished since the trump was shown (a marriage may be shown from then on) */
+  revealTrickDone?: boolean;
+  /** 1 normal, 2 doubled, 4 redoubled */
+  multiplier?: number;
+  /** during DOUBLE: the opponents may double, then the bidder may redouble */
+  doubleStage?: 'DOUBLE' | 'REDOUBLE' | null;
+  /** opponents already asked in this DOUBLE phase */
+  doubleAsked?: number[];
+  /** set when the last hand was thrown in */
+  voidReason?: VoidReason | null;
+  /** the player playing a single hand this deal */
+  single?: number | null;
   revealedBy: number | null;
   /** player who revealed during the current trick and therefore must play trump */
   mustTrump: number | null;
@@ -59,7 +89,7 @@ export interface TwentyNineState {
   teamPoints: [number, number];
   teamTricks: [number, number];
   gameScore: [number, number];
-  history: { bidder: number; bid: number; target: number; trump: Suit; points: [number, number]; made: boolean }[];
+  history: { bidder: number; bid: number; target: number; trump: Suit; points: [number, number]; made: boolean; multiplier?: number; single?: boolean }[];
   timeouts: number[];
   winnerTeam: number | null;
   draw: boolean;
@@ -82,7 +112,12 @@ export function newTwentyNine(players: string[]): TwentyNineState {
     trump: null,
     trumpCard: null,
     trumpRevealed: false,
-    wonAfterReveal: [false, false],
+    revealTrickDone: false,
+    multiplier: 1,
+    doubleStage: null,
+    doubleAsked: [],
+    voidReason: null,
+    single: null,
     revealedBy: null,
     mustTrump: null,
     target: TN_MIN_BID,
@@ -101,13 +136,13 @@ export function newTwentyNine(players: string[]): TwentyNineState {
 
 export function deal(state: TwentyNineState, random: () => number): TwentyNineState {
   const s = clone(state);
-  let deck = shuffle(makeDeck(TN_RANKS), random);
-  // redeal while anyone's first four cards are pointless
-  for (let attempt = 0; attempt < 50 && [0, 1, 2, 3].some((i) => deck.slice(i * 4, i * 4 + 4).every((c) => cardPoints(c) === 0)); attempt++) {
-    deck = shuffle(makeDeck(TN_RANKS), random);
-  }
-  s.hand += 1;
   s.dealer = nextSeat(s.dealer, 4);
+  const first = nextSeat(s.dealer, 4);
+  const second = nextSeat(first, 4);
+  let deck = shuffle(makeDeck(TN_RANKS), random);
+  // Bangladeshi rule: a pointless first four for either of the first two bidders annuls the deal
+  for (let n = 0; n < 50 && [first, second].some((i) => deck.slice(i * 4, i * 4 + 4).every((c) => cardPoints(c) === 0)); n++) deck = shuffle(makeDeck(TN_RANKS), random);
+  s.hand += 1;
   s.hands = [0, 1, 2, 3].map((i) => deck.slice(i * 4, i * 4 + 4));
   s.pending = [0, 1, 2, 3].map((i) => deck.slice(16 + i * 4, 16 + i * 4 + 4));
   s.phase = 'BIDDING';
@@ -118,8 +153,13 @@ export function deal(state: TwentyNineState, random: () => number): TwentyNineSt
   s.bidLog = [];
   s.trump = null;
   s.trumpCard = null;
+  s.seventh = false;
   s.trumpRevealed = false;
-  s.wonAfterReveal = [false, false];
+  s.revealTrickDone = false;
+  s.single = null;
+  s.multiplier = 1;
+  s.doubleStage = null;
+  s.doubleAsked = [];
   s.revealedBy = null;
   s.mustTrump = null;
   s.pairShown = null;
@@ -130,24 +170,38 @@ export function deal(state: TwentyNineState, random: () => number): TwentyNineSt
   return s;
 }
 
-/** The fourth player must bid when everyone else passed without a bid. */
-export function mustBid(state: TwentyNineState, player: number): boolean {
-  return state.bid === null && state.passed.filter((p, i) => p && i !== player).length === 3;
+/** Throws the hand in without a score; the next dealer deals after the usual pause. */
+function throwIn(s: TwentyNineState, reason: VoidReason): void {
+  s.voidReason = reason;
+  s.trumpRevealed = true; // everyone sees what the trump was
+  s.phase = 'HAND_END';
+  // a table where nobody ever bids or asks must still end: decide on the game score
+  if (s.hand >= TN_MAX_HANDS * 2) endByScore(s);
+}
+
+function endByScore(s: TwentyNineState): void {
+  if (s.gameScore[0] === s.gameScore[1]) {
+    s.phase = 'OVER';
+    s.draw = true;
+  } else finish(s, s.gameScore[0] > s.gameScore[1] ? 0 : 1);
 }
 
 export function placeBid(state: TwentyNineState, player: number, value: number | null): TwentyNineState {
   if (state.phase !== 'BIDDING' || state.turn !== player) throw new Error('Not your bid');
   const s = clone(state);
-  if (value === null) {
-    if (mustBid(s, player)) throw new Error('Everyone else passed — you must bid at least 16');
-    s.passed[player] = true;
-  } else {
+  s.voidReason = null;
+  if (value === null) s.passed[player] = true;
+  else {
     const min = s.bid === null ? TN_MIN_BID : s.bid + 1;
     if (!Number.isInteger(value) || value < min || value > TN_MAX_BID) throw new Error(`Bid between ${min} and ${TN_MAX_BID}`);
     s.bid = value;
     s.bidder = player;
   }
   s.bidLog.push({ player, bid: value });
+  if (s.bid === null && s.passed.filter(Boolean).length >= 3) {
+    throwIn(s, 'ALL_PASS');
+    return s;
+  }
   const active = [0, 1, 2, 3].filter((i) => !s.passed[i]);
   if (s.bid !== null && (active.length === 1 || s.bid === TN_MAX_BID)) {
     s.phase = 'TRUMP';
@@ -162,18 +216,74 @@ export function placeBid(state: TwentyNineState, player: number, value: number |
   return s;
 }
 
-/** The bidder sets one of their four cards face down; its suit becomes trump. */
-export function chooseTrump(state: TwentyNineState, player: number, card: Card): TwentyNineState {
+/** The bidder chooses the trump colour (keeping all cards), or the 7th card (set aside face down). */
+export function chooseTrump(state: TwentyNineState, player: number, choice: Suit | 'SEVENTH'): TwentyNineState {
   if (state.phase !== 'TRUMP' || state.bidder !== player) throw new Error('Only the bidder chooses trump');
-  if (!state.hands[player]!.includes(card)) throw new Error('Choose one of your cards as the trump');
   const s = clone(state);
-  s.trump = suitOf(card) as Suit;
-  s.trumpCard = card;
-  s.hands = s.hands.map((h, i) => [...(i === player ? h.filter((c) => c !== card) : h), ...s.pending[i]!]);
+  if (choice === 'SEVENTH') {
+    const card = s.pending[player]![2]!;
+    s.trump = suitOf(card) as Suit;
+    s.trumpCard = card;
+    s.seventh = true;
+    s.pending[player] = s.pending[player]!.filter((c) => c !== card);
+  } else {
+    if (!(SUITS as readonly string[]).includes(choice)) throw new Error('Choose a trump colour');
+    s.trump = choice;
+  }
+  // double / redouble window before the second four cards
+  s.phase = 'DOUBLE';
+  s.doubleStage = 'DOUBLE';
+  s.doubleAsked = [];
+  s.multiplier = 1;
+  s.turn = nextSeat(player, 4);
+  return s;
+}
+
+/** Double (an opponent) or redouble (the bidder); `yes: false` declines. */
+export function decideDouble(state: TwentyNineState, player: number, yes: boolean): TwentyNineState {
+  if (state.phase !== 'DOUBLE' || state.turn !== player) throw new Error('Not your decision');
+  const s = clone(state);
+  if (s.doubleStage === 'DOUBLE') {
+    s.doubleAsked = [...(s.doubleAsked ?? []), player];
+    if (yes) {
+      s.multiplier = 2;
+      s.doubleStage = 'REDOUBLE';
+      s.doubleAsked = [];
+      s.turn = s.bidder!;
+      return s;
+    }
+  } else {
+    s.doubleAsked = [...(s.doubleAsked ?? []), player];
+    if (yes) s.multiplier = 4;
+  }
+  // otherwise the partner of whoever declined may still decide
+  const partner = (player + 2) % 4;
+  if (!yes && !s.doubleAsked!.includes(partner)) {
+    s.turn = partner;
+    return s;
+  }
+  startPlay(s);
+  return s;
+}
+
+/** Second four cards, the "no trump with the opponents" check, then the first lead. */
+function startPlay(s: TwentyNineState): void {
+  s.doubleStage = null;
+  s.hands = s.hands.map((h, i) => [...h, ...s.pending[i]!]);
   s.pending = [[], [], [], []];
+  const bidTeam = teamOf(s.bidder!);
+  const theirTrumps = s.hands.filter((_, i) => teamOf(i) !== bidTeam).flat().filter((c) => suitOf(c) === s.trump);
+  if (theirTrumps.length === 0 || (theirTrumps.length === 1 && rankOf(theirTrumps[0]!) === '7')) {
+    throwIn(s, 'NO_OPPONENT_TRUMP');
+    return;
+  }
+  // 7th card: thrown in when the bidder holds no point card of trump besides it
+  if (s.seventh && !s.hands[s.bidder!]!.some((c) => suitOf(c) === s.trump && cardPoints(c) > 0)) {
+    throwIn(s, 'SEVENTH_WEAK');
+    return;
+  }
   s.phase = 'PLAYING';
   s.turn = nextSeat(s.dealer, 4);
-  return s;
 }
 
 /** Reveal: the trump suit is shown to everyone and the face-down card goes back to the bidder. */
@@ -186,7 +296,7 @@ function openTrump(s: TwentyNineState): void {
 }
 
 export function canReveal(state: TwentyNineState, player: number): boolean {
-  if (state.phase !== 'PLAYING' || state.turn !== player || state.trumpRevealed || state.trick.length === 0) return false;
+  if (state.phase !== 'PLAYING' || state.turn !== player || state.trumpRevealed || state.trick.length === 0 || isSingle(state)) return false;
   const led = suitOf(state.trick[0]!.card);
   return !state.hands[player]!.some((c) => suitOf(c) === led);
 }
@@ -202,8 +312,6 @@ export function reveal(state: TwentyNineState, player: number): TwentyNineState 
 
 export function legalCards(state: TwentyNineState, player: number): Card[] {
   const hand = state.hands[player]!;
-  // never revealed: the bidder's last card is the face-down trump card
-  if (hand.length === 0 && player === state.bidder && state.trumpCard) return [state.trumpCard];
   if (state.trick.length === 0) return [...hand];
   const led = suitOf(state.trick[0]!.card);
   const follow = hand.filter((c) => suitOf(c) === led);
@@ -237,27 +345,76 @@ export function playCard(state: TwentyNineState, player: number, card: Card): Tw
   s.hands[player] = s.hands[player]!.filter((c) => c !== card);
   s.trick.push({ player, card });
   s.mustTrump = null;
-  if (s.trick.length < 4) {
-    s.turn = nextSeat(player, 4);
+  const single = isSingle(s);
+  if (s.trick.length < (single ? 3 : 4)) {
+    s.turn = nextTurn(s, player);
+    checkSeventhUnasked(s);
     return s;
   }
-  const winner = trickWinner(s.trick, s.trumpRevealed ? s.trump : null);
+  const winner = trickWinner(s.trick, s.trumpRevealed && !single ? s.trump : null);
   const points = s.trick.reduce((n, p) => n + cardPoints(p.card), 0);
   const team = teamOf(winner);
   s.teamPoints[team] += points;
   s.teamTricks[team] += 1;
-  if (s.trumpRevealed) s.wonAfterReveal[team] = true;
+  if (s.trumpRevealed) s.revealTrickDone = true;
   s.lastTrick = { plays: s.trick, winner, points };
   s.trick = [];
   s.turn = winner;
-  if (s.hands.every((h) => h.length === 0)) endHand(s);
+  if (single) {
+    const declarer = s.single!;
+    if (winner !== declarer) endSingle(s, false);
+    else if (s.hands[declarer]!.length === 0) endSingle(s, true);
+    return s;
+  }
+  if (s.hands.every((h) => h.length === 0)) {
+    if (!s.trumpRevealed) throwIn(s, 'NOT_ASKED');
+    else endHand(s);
+  } else checkSeventhUnasked(s);
   return s;
 }
 
+const isSingle = (s: TwentyNineState) => s.single !== null && s.single !== undefined;
+
+/** Next player to the right; in a single hand the declarer's partner sits out. */
+function nextTurn(s: TwentyNineState, player: number): number {
+  let next = nextSeat(player, 4);
+  if (isSingle(s) && next === (s.single! + 2) % 4) next = nextSeat(next, 4);
+  return next;
+}
+
+/** 7th card that nobody asked for: the bidder has no card left for the last trick → hand cancelled. */
+function checkSeventhUnasked(s: TwentyNineState): void {
+  if (s.phase === 'PLAYING' && s.trumpCard && !s.trumpRevealed && s.turn === s.bidder && s.hands[s.bidder]!.length === 0) throwIn(s, 'NOT_ASKED');
+}
+
+/** Single hand may be declared by anyone before the first card of the hand is played. */
+export function canSingle(state: TwentyNineState, player: number): boolean {
+  return player >= 0 && state.phase === 'PLAYING' && !isSingle(state) && state.trick.length === 0 && state.teamTricks[0] + state.teamTricks[1] === 0;
+}
+
+export function declareSingle(state: TwentyNineState, player: number): TwentyNineState {
+  if (!canSingle(state, player)) throw new Error('Single hand can only be called before the first card');
+  const s = clone(state);
+  s.single = player;
+  s.turn = player; // the declarer leads
+  s.mustTrump = null;
+  return s;
+}
+
+function endSingle(s: TwentyNineState, made: boolean): void {
+  const team = teamOf(s.single!);
+  s.gameScore[team] += (made ? 1 : -1) * TN_SINGLE_SCORE;
+  s.history.push({ bidder: s.single!, bid: s.bid ?? 0, target: 8, trump: s.trump!, points: [...s.teamPoints] as [number, number], made, single: true });
+  s.trumpRevealed = true;
+  afterScore(s);
+}
+
 export function canShowPair(state: TwentyNineState, player: number): boolean {
-  if (state.phase !== 'PLAYING' || !state.trumpRevealed || state.pairShown || !state.trump) return false;
+  if (state.phase !== 'PLAYING' || !state.trumpRevealed || state.pairShown || !state.trump || isSingle(state)) return false;
   const hand = state.hands[player]!;
-  return hand.includes(`K${state.trump}`) && hand.includes(`Q${state.trump}`) && state.wonAfterReveal[teamOf(player)];
+  if (!hand.includes(`K${state.trump}`) || !hand.includes(`Q${state.trump}`) || !state.revealTrickDone) return false;
+  // a bidding team that bid 16–18 gains nothing from its own marriage
+  return !(teamOf(player) === teamOf(state.bidder!) && state.bid! <= TN_NO_PAIR_BELOW);
 }
 
 export function showPair(state: TwentyNineState, player: number): TwentyNineState {
@@ -272,20 +429,19 @@ export function showPair(state: TwentyNineState, player: number): TwentyNineStat
 function endHand(s: TwentyNineState): void {
   const bidTeam = teamOf(s.bidder!);
   const made = s.teamPoints[bidTeam] >= s.target;
-  s.gameScore[bidTeam] += made ? 1 : -1;
-  s.history.push({ bidder: s.bidder!, bid: s.bid!, target: s.target, trump: s.trump!, points: [...s.teamPoints] as [number, number], made });
+  s.gameScore[bidTeam] += (made ? 1 : -1) * (s.multiplier ?? 1);
+  s.history.push({ bidder: s.bidder!, bid: s.bid!, target: s.target, trump: s.trump!, points: [...s.teamPoints] as [number, number], made, multiplier: s.multiplier ?? 1 });
   s.trumpRevealed = true; // everyone sees the trump at the end of the hand
+  afterScore(s);
+}
+
+/** Game end checks after a scored hand. */
+function afterScore(s: TwentyNineState): void {
   for (const t of [0, 1]) {
     if (s.gameScore[t]! >= TN_WIN_SCORE) return finish(s, t);
     if (s.gameScore[t]! <= -TN_WIN_SCORE) return finish(s, 1 - t);
   }
-  if (s.hand >= TN_MAX_HANDS) {
-    if (s.gameScore[0] === s.gameScore[1]) {
-      s.phase = 'OVER';
-      s.draw = true;
-    } else finish(s, s.gameScore[0] > s.gameScore[1] ? 0 : 1);
-    return;
-  }
+  if (s.history.length >= TN_MAX_HANDS) return endByScore(s);
   s.phase = 'HAND_END';
 }
 
@@ -301,21 +457,27 @@ export function forfeitTeam(state: TwentyNineState, player: number): TwentyNineS
   return s;
 }
 
-// ---- auto-play for idle players
-export function autoBid(state: TwentyNineState, player: number): number | null {
-  if (mustBid(state, player)) return TN_MIN_BID;
-  return null;
+// ---- auto-play for idle players and 🤖 bots
+/** Idle players pass; a 🤖 bot bids the minimum when its first four cards look strong enough. */
+export function autoBid(state: TwentyNineState, player: number, bot = false): number | null {
+  if (!bot) return null;
+  const min = state.bid === null ? TN_MIN_BID : state.bid + 1;
+  if (state.bidder !== null && teamOf(state.bidder) === teamOf(player) && min > 18) return null; // leave it to the partner
+  const hand = state.hands[player]!;
+  const points = hand.reduce((n, c) => n + cardPoints(c), 0);
+  const longest = Math.max(...SUITS.map((x) => hand.filter((c) => suitOf(c) === x).length));
+  const est = 14 + points + (longest >= 3 ? 3 : longest === 2 ? 1 : 0);
+  return min <= Math.min(est, TN_MAX_BID) ? min : null;
 }
 
-/** Auto trump: the longest/strongest suit, setting aside its least valuable card. */
-export function autoTrump(state: TwentyNineState, player: number): Card {
+/** Auto trump: the longest/strongest suit of the first four cards. */
+export function autoTrump(state: TwentyNineState, player: number): Suit {
   const hand = state.hands[player]!;
-  const suit = [...SUITS].sort((a, b) => {
+  return [...SUITS].sort((a, b) => {
     const ca = hand.filter((c) => suitOf(c) === a);
     const cb = hand.filter((c) => suitOf(c) === b);
     return cb.length - ca.length || cb.reduce((n, c) => n + cardPoints(c), 0) - ca.reduce((n, c) => n + cardPoints(c), 0);
   })[0]!;
-  return hand.filter((c) => suitOf(c) === suit).sort((a, b) => power(a) - power(b))[0]!;
 }
 
 export function autoCard(state: TwentyNineState, player: number): Card {
@@ -332,7 +494,7 @@ function clone(s: TwentyNineState): TwentyNineState {
     trick: [...s.trick],
     teamPoints: [...s.teamPoints] as [number, number],
     teamTricks: [...s.teamTricks] as [number, number],
-    wonAfterReveal: [...s.wonAfterReveal] as [boolean, boolean],
+    doubleAsked: [...(s.doubleAsked ?? [])],
     gameScore: [...s.gameScore] as [number, number],
     history: [...s.history],
     timeouts: [...s.timeouts],

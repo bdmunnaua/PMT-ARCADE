@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bird Sling: Play Free Online, No Download | PMT Arcade</title>
+<!-- SEO -->
+<meta name="description" content="Bird Sling: free slingshot physics game online. Pull back, aim and launch birds to smash towers of wood, glass and stone, pop every monster and earn PMT.">
+<link rel="canonical" href="https://pmtarcade.com/games/bird-sling/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PMT Arcade">
+<meta property="og:title" content="Bird Sling: Play Free Online, No Download | PMT Arcade">
+<meta property="og:description" content="Bird Sling: free slingshot physics game online. Pull back, aim and launch birds to smash towers of wood, glass and stone, pop every monster and earn PMT.">
+<meta property="og:url" content="https://pmtarcade.com/games/bird-sling/">
+<meta property="og:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bird Sling: Play Free Online, No Download | PMT Arcade">
+<meta name="twitter:description" content="Bird Sling: free slingshot physics game online. Pull back, aim and launch birds to smash towers of wood, glass and stone, pop every monster and earn PMT.">
+<meta name="twitter:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Bird Sling", "url": "https://pmtarcade.com/games/bird-sling/", "description": "Bird Sling: free slingshot physics game online. Pull back, aim and launch birds to smash towers of wood, glass and stone, pop every monster and earn PMT.", "genre": "Action", "gamePlatform": ["Web browser", "Android", "iOS"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pmtarcade.com/arcade-assets/og-image.png", "publisher": {"@type": "Organization", "name": "PMT Arcade", "url": "https://pmtarcade.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Games", "item": "https://pmtarcade.com/"}, {"@type": "ListItem", "position": 2, "name": "Bird Sling", "item": "https://pmtarcade.com/games/bird-sling/"}]}</script>
+<!-- /SEO -->
+<link rel="icon" href="../../arcade-assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../arcade-assets/theme.css">
+<link rel="stylesheet" href="../sdk/sdk.css">
+<style>
+  body { --game-bg: linear-gradient(180deg, #5fb4ec 0%, #a9dcf5 60%, #6fae3f 60%, #4f8a2c 100%); }
+  #c { cursor: crosshair; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<script>window.ARCADE_BN = {
+  "Pull back, aim and launch birds to knock down the towers.": "পেছনে টানুন, নিশানা করুন, পাখি ছুড়ে টাওয়ার ভেঙে ফেলুন।",
+  "<b>Drag back</b> anywhere and let go to launch. The dotted line shows your aim.": "যেকোনো জায়গা থেকে <b>পেছনে টানুন</b>, ছেড়ে দিলেই পাখি উড়বে। ডটেড লাইন নিশানা দেখায়।",
+  "Pop every 👾 monster to clear the level. Spare birds give <b>+1000</b> each.": "লেভেল পার হতে সব 👾 দানব ফাটান। বেঁচে যাওয়া প্রতিটি পাখিতে <b>+১০০০</b>।",
+  "<b>Yellow</b> birds speed up and <b>black</b> birds explode: tap while they fly!": "<b>হলুদ</b> পাখি গতি বাড়ায়, <b>কালো</b> পাখি বিস্ফোরিত হয়: উড়ন্ত অবস্থায় ট্যাপ করুন!",
+  "Glass breaks easily, wood less, stone is tough. Run out of birds and it’s over.": "কাচ সহজে ভাঙে, কাঠ একটু কম, পাথর বেশ শক্ত। পাখি শেষ হলে খেলা শেষ।",
+  "Keyboard: arrow keys to aim, Space to launch.": "কিবোর্ড: অ্যারো কী দিয়ে নিশানা, Space দিয়ে ছুড়ুন।",
+  "Level": "লেভেল",
+  "Birds": "পাখি",
+  "Monsters": "দানব",
+  "Blocks": "ব্লক",
+  "Out of birds": "পাখি শেষ",
+  "Level clear!": "লেভেল পার!",
+  "Tap!": "ট্যাপ!",
+  "Drag back to aim": "নিশানা করতে পেছনে টানুন"
+};</script>
+<script src="../../config.js"></script>
+<script src="../sdk/sdk.js"></script>
+<script>
+(() => {
+const L = (s) => (document.documentElement.lang === 'bn' && window.ARCADE_BN[s]) || s;
+/* ---------- Tiny rigid-body engine (boxes + circles, sequential impulses with warm starting) ---------- */
+const G = 20, ITER = 10, SLOP = 0.01, BAUM = 0.2;
+const MATS = {
+wood: { d: 0.5, hp: 16, mu: 0.6, e: 0.05, pts: 50 },
+glass: { d: 0.4, hp: 6, mu: 0.4, e: 0.05, pts: 30 },
+stone: { d: 1.4, hp: 42, mu: 0.7, e: 0.02, pts: 80 },
+mon: { d: 0.5, hp: 7, mu: 0.5, e: 0.15, pts: 500 },
+bird: { d: 2, hp: 1e9, mu: 0.5, e: 0.3, pts: 0 },
+ground: { d: 0, hp: 1e9, mu: 0.8, e: 0.05, pts: 0 },
+};
+let bodies = [], arbiters = new Map(), uid = 0, events = [], dmgOn = false;
+function makeBody(kind, x, y, a, size, mat, isStatic) {
+const M = MATS[mat];
+const b = { id: ++uid, kind, x, y, a: a || 0, vx: 0, vy: 0, w: 0, mat, hp: M.hp, maxHp: M.hp, mu: M.mu, e: M.e, sleep: false, still: 0, dead: false, isStatic: !!isStatic, seed: Math.random() * 1000 };
+let m, I;
+if (kind === 'box') { b.hw = size[0] / 2; b.hh = size[1] / 2; m = M.d * size[0] * size[1]; I = (m * (size[0] * size[0] + size[1] * size[1])) / 12; b.rad = Math.hypot(b.hw, b.hh); }
+else { b.r = size; m = M.d * Math.PI * size * size; I = 0.5 * m * size * size; b.rad = size; }
+b.m = isStatic ? Infinity : m;
+b.im = isStatic ? 0 : 1 / m; b.iI = isStatic ? 0 : 1 / I;
+bodies.push(b);
+return b;
+}
+const effM = (b) => (b.sleep ? 0 : b.im), effI = (b) => (b.sleep ? 0 : b.iI);
+const awake = (b) => !b.isStatic && !b.sleep && !b.dead;
+function wake(b) { if (b.sleep) { b.sleep = false; b.still = 0; } }
+function wakeAll() { for (const b of bodies) wake(b); }
+
+function clip(v, nx, ny, off) {
+const d0 = nx * v[0].x + ny * v[0].y - off, d1 = nx * v[1].x + ny * v[1].y - off, out = [];
+if (d0 <= 0) out.push(v[0]);
+if (d1 <= 0) out.push(v[1]);
+if (d0 * d1 < 0) { const t = d0 / (d0 - d1); out.push({ x: v[0].x + t * (v[1].x - v[0].x), y: v[0].y + t * (v[1].y - v[0].y) }); }
+return out;
+}
+function incident(B, c, s, fnx, fny) {
+const nx = -(c * fnx + s * fny), ny = -(-s * fnx + c * fny), hx = B.hw, hy = B.hh;
+let v0, v1;
+if (Math.abs(nx) > Math.abs(ny)) { if (nx > 0) { v0 = [hx, -hy]; v1 = [hx, hy]; } else { v0 = [-hx, hy]; v1 = [-hx, -hy]; } }
+else if (ny > 0) { v0 = [hx, hy]; v1 = [-hx, hy]; } else { v0 = [-hx, -hy]; v1 = [hx, -hy]; }
+return [{ x: B.x + c * v0[0] - s * v0[1], y: B.y + s * v0[0] + c * v0[1] }, { x: B.x + c * v1[0] - s * v1[1], y: B.y + s * v1[0] + c * v1[1] }];
+}
+// Box2D-lite style box/box: separating axis + edge clipping, up to 2 contacts. Normal points A -> B.
+function boxBox(A, B, out) {
+const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a);
+const dpx = B.x - A.x, dpy = B.y - A.y;
+const dAx = ca * dpx + sa * dpy, dAy = -sa * dpx + ca * dpy, dBx = cb * dpx + sb * dpy, dBy = -sb * dpx + cb * dpy;
+const a11 = Math.abs(ca * cb + sa * sb), a12 = Math.abs(-ca * sb + sa * cb), a21 = Math.abs(-sa * cb + ca * sb), a22 = a11;
+const fAx = Math.abs(dAx) - A.hw - (a11 * B.hw + a12 * B.hh), fAy = Math.abs(dAy) - A.hh - (a21 * B.hw + a22 * B.hh);
+if (fAx > 0 || fAy > 0) return;
+const fBx = Math.abs(dBx) - (a11 * A.hw + a21 * A.hh) - B.hw, fBy = Math.abs(dBy) - (a12 * A.hw + a22 * A.hh) - B.hh;
+if (fBx > 0 || fBy > 0) return;
+let axis = 0, sep = fAx, nx = dAx > 0 ? ca : -ca, ny = dAx > 0 ? sa : -sa;
+if (fAy > 0.95 * sep + 0.01 * A.hh) { axis = 1; sep = fAy; nx = dAy > 0 ? -sa : sa; ny = dAy > 0 ? ca : -ca; }
+if (fBx > 0.95 * sep + 0.01 * B.hw) { axis = 2; sep = fBx; nx = dBx > 0 ? cb : -cb; ny = dBx > 0 ? sb : -sb; }
+if (fBy > 0.95 * sep + 0.01 * B.hh) { axis = 3; sep = fBy; nx = dBy > 0 ? -sb : sb; ny = dBy > 0 ? cb : -cb; }
+let fnx, fny, front, snx, sny, side, neg, pos, inc;
+if (axis < 2) {
+fnx = nx; fny = ny;
+if (axis === 0) { front = A.x * fnx + A.y * fny + A.hw; snx = -sa; sny = ca; side = A.x * snx + A.y * sny; neg = -side + A.hh; pos = side + A.hh; }
+else { front = A.x * fnx + A.y * fny + A.hh; snx = ca; sny = sa; side = A.x * snx + A.y * sny; neg = -side + A.hw; pos = side + A.hw; }
+inc = incident(B, cb, sb, fnx, fny);
+} else {
+fnx = -nx; fny = -ny;
+if (axis === 2) { front = B.x * fnx + B.y * fny + B.hw; snx = -sb; sny = cb; side = B.x * snx + B.y * sny; neg = -side + B.hh; pos = side + B.hh; }
+else { front = B.x * fnx + B.y * fny + B.hh; snx = cb; sny = sb; side = B.x * snx + B.y * sny; neg = -side + B.hw; pos = side + B.hw; }
+inc = incident(A, ca, sa, fnx, fny);
+}
+let cp = clip(inc, -snx, -sny, neg); if (cp.length < 2) return;
+cp = clip(cp, snx, sny, pos); if (cp.length < 2) return;
+for (let i = 0; i < 2; i++) {
+const s = fnx * cp[i].x + fny * cp[i].y - front;
+if (s <= 0) out.push({ x: cp[i].x - s * fnx, y: cp[i].y - s * fny, nx, ny, sep: s });
+}
+}
+// box A vs circle B, normal A -> B
+function boxCircle(A, B, out) {
+const c = Math.cos(A.a), s = Math.sin(A.a), dx = B.x - A.x, dy = B.y - A.y;
+const px = c * dx + s * dy, py = -s * dx + c * dy;
+const qx = Math.max(-A.hw, Math.min(A.hw, px)), qy = Math.max(-A.hh, Math.min(A.hh, py));
+let lnx, lny, sep, cx = qx, cy = qy;
+if (qx !== px || qy !== py) {
+const ex = px - qx, ey = py - qy, d = Math.hypot(ex, ey);
+if (d > B.r) return;
+lnx = ex / d; lny = ey / d; sep = d - B.r;
+} else {
+const ox = A.hw - Math.abs(px), oy = A.hh - Math.abs(py);
+if (ox < oy) { lnx = px < 0 ? -1 : 1; lny = 0; sep = -ox - B.r; cx = lnx * A.hw; }
+else { lnx = 0; lny = py < 0 ? -1 : 1; sep = -oy - B.r; cy = lny * A.hh; }
+}
+out.push({ x: A.x + c * cx - s * cy, y: A.y + s * cx + c * cy, nx: c * lnx - s * lny, ny: s * lnx + c * lny, sep });
+}
+function circleCircle(A, B, out) {
+const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy);
+if (d > A.r + B.r) return;
+const nx = d > 1e-6 ? dx / d : 0, ny = d > 1e-6 ? dy / d : 1;
+out.push({ x: A.x + nx * A.r, y: A.y + ny * A.r, nx, ny, sep: d - A.r - B.r });
+}
+function collide(A, B) {
+const out = [];
+if (A.kind === 'box') { if (B.kind === 'box') boxBox(A, B, out); else boxCircle(A, B, out); }
+else if (B.kind === 'box') { boxCircle(B, A, out); for (const k of out) { k.nx = -k.nx; k.ny = -k.ny; } }
+else circleCircle(A, B, out);
+return out;
+}
+
+function step(dt) {
+const idt = 1 / dt;
+for (const b of bodies) {
+b.pvx = b.vx; b.pvy = b.vy;
+if (!awake(b)) continue;
+b.vy -= G * dt;
+b.vx *= 0.9995; b.vy *= 0.9995; b.w *= b.kind === 'circle' ? 0.985 : 0.995;
+}
+// narrow phase
+const live = new Map();
+const n = bodies.length;
+for (let i = 0; i < n; i++) {
+const A = bodies[i]; if (A.dead) continue;
+for (let j = i + 1; j < n; j++) {
+const B = bodies[j]; if (B.dead) continue;
+if (!awake(A) && !awake(B)) continue;
+const dx = B.x - A.x, dy = B.y - A.y, rr = A.rad + B.rad + 0.05;
+if (dx * dx + dy * dy > rr * rr) continue;
+const cs = collide(A, B);
+if (!cs.length) continue;
+// a fast body knocks sleeping ones awake
+const spA = Math.hypot(A.vx, A.vy) + Math.abs(A.w) * A.rad, spB = Math.hypot(B.vx, B.vy) + Math.abs(B.w) * B.rad;
+if (B.sleep && !B.isStatic && spA > 0.6) wake(B);
+if (A.sleep && !A.isStatic && spB > 0.6) wake(A);
+const key = A.id * 100000 + B.id, old = arbiters.get(key);
+for (const c of cs) {
+c.pn = 0; c.pt = 0;
+if (old) for (const o of old.cs) if ((o.x - c.x) ** 2 + (o.y - c.y) ** 2 < 0.01) { c.pn = o.pn; c.pt = o.pt; break; }
+}
+live.set(key, { A, B, cs, mu: Math.sqrt(A.mu * B.mu), e: Math.max(A.e, B.e) });
+}
+}
+arbiters = live;
+// impact speed of every touching pair, measured before any impulses this step
+for (const ar of arbiters.values()) {
+const { A, B } = ar; let impact = 0;
+for (const c of ar.cs) {
+const r1x = c.x - A.x, r1y = c.y - A.y, r2x = c.x - B.x, r2y = c.y - B.y;
+const vn = (B.vx - B.w * r2y - A.vx + A.w * r1y) * c.nx + (B.vy + B.w * r2x - A.vy - A.w * r1x) * c.ny;
+c.vn = vn; if (-vn > impact) impact = -vn;
+}
+ar.impact = impact;
+}
+// pre-step: masses, bias, warm start
+for (const ar of arbiters.values()) {
+const { A, B } = ar, imA = effM(A), imB = effM(B), iiA = effI(A), iiB = effI(B);
+for (const c of ar.cs) {
+const r1x = c.x - A.x, r1y = c.y - A.y, r2x = c.x - B.x, r2y = c.y - B.y;
+c.r1x = r1x; c.r1y = r1y; c.r2x = r2x; c.r2y = r2y;
+const rn1 = r1x * c.nx + r1y * c.ny, rn2 = r2x * c.nx + r2y * c.ny;
+c.mn = 1 / (imA + imB + iiA * (r1x * r1x + r1y * r1y - rn1 * rn1) + iiB * (r2x * r2x + r2y * r2y - rn2 * rn2) || 1e9);
+const tx = c.ny, ty = -c.nx, rt1 = r1x * tx + r1y * ty, rt2 = r2x * tx + r2y * ty;
+c.mt = 1 / (imA + imB + iiA * (r1x * r1x + r1y * r1y - rt1 * rt1) + iiB * (r2x * r2x + r2y * r2y - rt2 * rt2) || 1e9);
+c.bias = -BAUM * idt * Math.min(0, c.sep + SLOP);
+if (c.vn < -1.5) c.bias = Math.max(c.bias, -ar.e * c.vn);
+const Px = c.pn * c.nx + c.pt * tx, Py = c.pn * c.ny + c.pt * ty;
+A.vx -= imA * Px; A.vy -= imA * Py; A.w -= iiA * (r1x * Py - r1y * Px);
+B.vx += imB * Px; B.vy += imB * Py; B.w += iiB * (r2x * Py - r2y * Px);
+}
+}
+for (let it = 0; it < ITER; it++) {
+for (const ar of arbiters.values()) {
+const { A, B } = ar, imA = effM(A), imB = effM(B), iiA = effI(A), iiB = effI(B);
+for (const c of ar.cs) {
+let dvx = B.vx - B.w * c.r2y - A.vx + A.w * c.r1y, dvy = B.vy + B.w * c.r2x - A.vy - A.w * c.r1x;
+let d = c.mn * (-(dvx * c.nx + dvy * c.ny) + c.bias);
+const p0 = c.pn; c.pn = Math.max(p0 + d, 0); d = c.pn - p0;
+let Px = d * c.nx, Py = d * c.ny;
+A.vx -= imA * Px; A.vy -= imA * Py; A.w -= iiA * (c.r1x * Py - c.r1y * Px);
+B.vx += imB * Px; B.vy += imB * Py; B.w += iiB * (c.r2x * Py - c.r2y * Px);
+const tx = c.ny, ty = -c.nx;
+dvx = B.vx - B.w * c.r2y - A.vx + A.w * c.r1y; dvy = B.vy + B.w * c.r2x - A.vy - A.w * c.r1x;
+d = c.mt * -(dvx * tx + dvy * ty);
+const mx = ar.mu * c.pn, t0 = c.pt; c.pt = Math.max(-mx, Math.min(mx, t0 + d)); d = c.pt - t0;
+Px = d * tx; Py = d * ty;
+A.vx -= imA * Px; A.vy -= imA * Py; A.w -= iiA * (c.r1x * Py - c.r1y * Px);
+B.vx += imB * Px; B.vy += imB * Py; B.w += iiB * (c.r2x * Py - c.r2y * Px);
+}
+}
+}
+for (const b of bodies) {
+if (!awake(b)) continue;
+b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+const slow = b.vx * b.vx + b.vy * b.vy < 0.02 && b.w * b.w < 0.03;
+b.still = slow ? b.still + dt : 0;
+if (b.still > 0.6 && b.mat !== 'bird') { b.sleep = true; b.vx = b.vy = b.w = 0; }
+}
+// impact damage: harder hits by heavier things hurt more
+if (dmgOn) for (const ar of arbiters.values()) {
+const v = ar.impact - 2.2;
+if (v <= 0) continue;
+hurt(ar.A, v * Math.min(ar.B.m, 2.5), ar.B);
+hurt(ar.B, v * Math.min(ar.A.m, 2.5), ar.A);
+}
+for (const b of bodies) if (!b.dead && !b.isStatic && (b.y < -6 || b.x < -15 || b.x > 60)) kill(b, null, true);
+}
+function hurt(b, dmg, by) {
+if (b.dead || b.isStatic || b.mat === 'bird') return;
+b.hp -= b.mat === 'mon' ? dmg * 2 : dmg;
+if (b.hp <= 0) kill(b, by);
+}
+function kill(b, by, lost) {
+if (b.dead) return;
+b.dead = true;
+events.push({ type: 'kill', b, by, lost });
+wakeAll();
+}
+
+/* ---------- Game ---------- */
+const CAM_L = -2.4, DRAG = 42, ANCHOR = { x: 0, y: 2.05 }, MAXPULL = 1.9, VMAX = 24, DT = 1 / 120;
+const BIRDS = {
+red: { r: 0.45, col: '#e5322d', dark: '#9c1b17' },
+yellow: { r: 0.42, col: '#f7d038', dark: '#b8920e' },
+bomb: { r: 0.5, col: '#2c2d36', dark: '#0d0d12' },
+};
+const KEEP = { glass: 0.75, wood: 0.45, stone: 0.2, mon: 0.6 };
+const canvas = document.getElementById('c');
+let view, ctx, groundY = 500, S = 400 / 17, viewW = 17;
+let runId = 0, level, queue, mode, bird, btype, used, flyT, hitT, settleT, introT, clearT, camX, camY, structMin, structMax, pull, kbAim, dragStart, trail, lastTrail, parts, banner, levelT, accum, lastT, monPopped, blocksBroken, monLeft, sndT;
+
+/* ---------- Level generation ---------- */
+function pickMat(n) {
+const r = Math.random(), st = Math.min(0.42, 0.06 + n * 0.035);
+return r < st ? 'stone' : r < st + 0.3 ? 'glass' : 'wood';
+}
+const box = (x, y, w, h, m) => makeBody('box', x, y, 0, [w, h], m);
+const mon = (x, y, r) => makeBody('circle', x, y + r, 0, r, 'mon');
+function hut(x0, y0, floors, n) {
+const W = 2.4, H = 1.8;
+let y = y0, mons = 0;
+for (let f = 0; f < floors; f++) {
+const m = pickMat(n);
+box(x0 + 0.2, y + H / 2, 0.4, H, m); box(x0 + W - 0.2, y + H / 2, 0.4, H, m);
+if (f === 0 || Math.random() < 0.6) { mon(x0 + W / 2, y, f === 0 && Math.random() < 0.3 ? 0.62 : 0.5); mons++; }
+box(x0 + W / 2, y + H + 0.2, W, 0.4, pickMat(n));
+y += H + 0.4;
+}
+if (Math.random() < 0.5) { const m = pickMat(n); box(x0 + 0.6, y + 0.4, 0.8, 0.8, m); box(x0 + W - 0.6, y + 0.4, 0.8, 0.8, m); }
+else if (Math.random() < 0.6) { mon(x0 + W / 2, y, 0.45); mons++; }
+return { w: W, mons };
+}
+function column(x0, y0, k, n) {
+for (let i = 0; i < k; i++) box(x0 + 0.4, y0 + 0.4 + i * 0.8, 0.8, 0.8, pickMat(n));
+mon(x0 + 0.4, y0 + k * 0.8, 0.42);
+return { w: 0.8, mons: 1 };
+}
+function pyramid(x0, y0, rows, n) {
+const m = pickMat(n);
+for (let r = 0; r < rows; r++) for (let i = 0; i < rows - r; i++) box(x0 + 0.4 + r * 0.4 + i * 0.8, y0 + 0.4 + r * 0.8, 0.8, 0.8, r === rows - 1 ? 'glass' : m);
+mon(x0 + rows * 0.4, y0 + rows * 0.8, 0.5);
+return { w: rows * 0.8, mons: 1 };
+}
+function tower(x0, y0, n) {
+const m = pickMat(n), H = 3;
+box(x0 + 0.2, y0 + H / 2, 0.4, H, m); box(x0 + 1.8, y0 + H / 2, 0.4, H, m);
+box(x0 + 1, y0 + H + 0.2, 2.4, 0.4, pickMat(n));
+mon(x0 + 1, y0, 0.55);
+box(x0 + 1, y0 + H + 0.8, 0.8, 0.8, 'glass');
+mon(x0 + 1, y0 + H + 1.2, 0.45);
+return { w: 2.4, mons: 2, dx: -0.2 };
+}
+function buildLevel(n) {
+bodies = []; arbiters = new Map(); events = []; parts = []; trail = [];
+makeBody('box', 30, -1, 0, [140, 2], 'ground', true);
+const count = Math.min(3, 1 + Math.floor((n + 1) / 3));
+let x = 13.4 + Math.random() * 0.8, mons = 0;
+structMin = x;
+for (let s = 0; s < count; s++) {
+let y0 = 0;
+if (n >= 3 && Math.random() < 0.35) { // raised dirt platform
+y0 = Math.random() < 0.5 ? 0.8 : 1.6;
+makeBody('box', x + 1.4, y0 / 2, 0, [3.2, y0], 'ground', true);
+x += 0.2;
+}
+const t = Math.random(), fl = 1 + Math.floor(Math.random() * Math.min(4, 1 + n / 2));
+let res;
+if (n === 1 && s === 0) res = hut(x, y0, 1, n);
+else if (t < 0.45) res = hut(x, y0, Math.min(fl, y0 ? 3 : 4), n);
+else if (t < 0.6) res = column(x + 0.4, y0, 2 + Math.floor(Math.random() * 3), n);
+else if (t < 0.8) res = pyramid(x, y0, 3, n);
+else res = tower(x, y0, n);
+mons += res.mons;
+x += Math.max(res.w + (y0 ? 0.4 : 0), 1.6) + 0.9 + Math.random() * 1.2;
+if (s === 0 && n >= 2 && Math.random() < 0.4) { box(x - 0.6, 0.8, 0.4, 1.6, 'stone'); x += 0.4; } // shield wall
+}
+structMax = x;
+const nb = Math.max(3, Math.min(6, mons + (n < 3 ? 2 : 1) - (n > 8 && mons > 3 ? 1 : 0)));
+queue = [];
+for (let i = 0; i < nb; i++) {
+const r = Math.random();
+queue.push(i === 0 || n < 2 ? 'red' : r < 0.5 ? 'red' : r < 0.75 ? 'yellow' : 'bomb');
+}
+monLeft = mons;
+dmgOn = false; levelT = 0;
+bird = null; used = false; pull = null;
+mode = 'intro'; introT = 0;
+let right = 0;
+for (const b of bodies) if (b.hw == null || b.hw < 20) right = Math.max(right, b.x + b.rad);
+viewW = Math.max(15, right + 0.9 - CAM_L); S = 400 / viewW; // sling and the whole level fit the width
+camX = CAM_L; camY = 0;
+banner = { text: L('Level') + ' ' + n, t: 0 };
+stats();
+}
+function stats() {
+// birds waiting are shown on the ground strip; the top bar keeps just the monsters left (fits a 375 px phone)
+Arcade.setStat('p', 'Monsters', String(monLeft));
+}
+
+/* ---------- Coordinates ---------- */
+const sx = (x) => (x - camX) * S, sy = (y) => groundY - (y - camY) * S;
+function toWorld(p) { return { x: p.x / S + camX, y: (groundY - p.y) / S + camY }; }
+function popText(x, y, text, col) { const p = view.toStage(sx(x), sy(y)); Arcade.floatText(p.x, p.y, text, col); }
+
+/* ---------- Shooting ---------- */
+function setPull(dx, dy) {
+const l = Math.hypot(dx, dy), k = l > MAXPULL ? MAXPULL / l : 1;
+pull = { x: dx * k, y: dy * k };
+if (ANCHOR.y + pull.y < 0.5) pull.y = 0.5 - ANCHOR.y;
+}
+const launchV = () => ({ x: (-pull.x / MAXPULL) * VMAX, y: (-pull.y / MAXPULL) * VMAX });
+function launch() {
+if (!pull || Math.hypot(pull.x, pull.y) < 0.3) { pull = null; mode = 'aim'; return; }
+btype = queue.shift();
+const B = BIRDS[btype], v = launchV();
+bird = makeBody('circle', ANCHOR.x + pull.x, ANCHOR.y + pull.y, 0, B.r, 'bird');
+if (btype === 'bomb') { bird.im *= 0.7; bird.m /= 0.7; }
+bird.vx = v.x; bird.vy = v.y; bird.w = -3;
+bird.type = btype;
+pull = null; used = btype === 'red'; flyT = 0; hitT = -1; trail = []; lastTrail = 0;
+mode = 'fly';
+Arcade.sfx('whoosh'); Arcade.vibrate(20);
+stats();
+}
+function ability() {
+if (mode !== 'fly' || used || !bird || bird.dead) return;
+used = true;
+if (btype === 'yellow') {
+const sp = Math.hypot(bird.vx, bird.vy) || 1, ns = Math.min(32, sp * 1.9);
+bird.vx *= ns / sp; bird.vy *= ns / sp;
+Arcade.sfx('whoosh'); Arcade.vibrate(15);
+for (let i = 0; i < 10; i++) parts.push({ k: 'spark', x: bird.x, y: bird.y, vx: -bird.vx * 0.2 + rnd(3), vy: -bird.vy * 0.2 + rnd(3), life: 0.4, max: 0.4, s: 0.12, c: '#fff6b0' });
+} else if (btype === 'bomb') explode(bird.x, bird.y);
+}
+function explode(x, y) {
+const R = 2.8;
+Arcade.sfx('hit'); Arcade.vibrate(70);
+for (const b of bodies) {
+if (b.dead || b.isStatic || b === bird) continue;
+const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy) || 0.01, f = 1 - d / (R + b.rad);
+if (f <= 0) continue;
+const dv = (17 * f) / Math.sqrt(Math.max(b.m, 0.3));
+b.vx += (dx / d) * dv; b.vy += (dy / d) * dv + 2 * f; b.w += rnd(4) * f;
+hurt(b, 40 * f, bird);
+}
+wakeAll();
+for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, s = 3 + Math.random() * 7; parts.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, max: 0.5, s: 0.16, c: i % 2 ? '#ffb02e' : '#fff3a0' }); }
+for (let i = 0; i < 8; i++) parts.push({ k: 'puff', x: x + rnd(1), y: y + rnd(1), vx: rnd(1), vy: 1, life: 0.9, max: 0.9, s: 0.6 + Math.random() * 0.6, c: '#4a4a52' });
+parts.push({ k: 'ring', x, y, life: 0.35, max: 0.35, s: R });
+bird.dead = true; finishBird(true);
+}
+function finishBird(silent) {
+if (bird && !silent) for (let i = 0; i < 6; i++) parts.push({ k: 'puff', x: bird.x + rnd(0.4), y: bird.y + rnd(0.4), vx: rnd(1), vy: 0.6, life: 0.6, max: 0.6, s: 0.35, c: '#ffffff' });
+if (bird) bird.dead = true;
+mode = 'settle'; settleT = 0;
+}
+const rnd = (k) => (Math.random() - 0.5) * 2 * k;
+
+/* ---------- Kills, score, particles ---------- */
+const MCOL = { wood: ['#d79a4e', '#8a5a24'], glass: ['#bfe9ff', '#7cc3e8'], stone: ['#a3acb6', '#5b6470'], mon: ['#7ed957', '#3f8f2a'] };
+function handleEvents() {
+const played = {};
+for (const e of events) {
+const b = e.b;
+if (b.mat === 'bird') continue;
+const pts = b.mat === 'mon' || !e.lost ? MATS[b.mat].pts : 0;
+if (b.mat === 'mon') { monLeft--; monPopped++; } else if (!e.lost) blocksBroken++;
+if (pts) { Arcade.addScore(pts); popText(b.x, b.y + (b.rad || 0.5), '+' + pts, b.mat === 'mon' ? '#a3ff7a' : '#fff'); }
+if (e.lost) continue;
+if (e.by && e.by === bird && !bird.dead) { const k = KEEP[b.mat] || 0.3; bird.vx += (bird.pvx - bird.vx) * k; bird.vy += (bird.pvy - bird.vy) * k; }
+const [c1, c2] = MCOL[b.mat];
+if (b.mat === 'mon') {
+for (let i = 0; i < 9; i++) parts.push({ k: 'puff', x: b.x + rnd(b.r), y: b.y + rnd(b.r), vx: rnd(1.5), vy: rnd(1.5) + 0.8, life: 0.8, max: 0.8, s: b.r * (0.5 + Math.random() * 0.5), c: '#ffffff' });
+if (!played.mon) { Arcade.sfx('combo', monPopped); Arcade.vibrate(25); played.mon = 1; }
+} else {
+const n = Math.min(14, 4 + Math.round(b.hw * b.hh * 20));
+for (let i = 0; i < n; i++) {
+const c = Math.cos(b.a), s = Math.sin(b.a), u = rnd(b.hw), v = rnd(b.hh);
+parts.push({ k: 'shard', x: b.x + c * u - s * v, y: b.y + s * u + c * v, vx: b.vx * 0.5 + rnd(3), vy: b.vy * 0.5 + Math.random() * 4, a: Math.random() * 6, va: rnd(10), life: 1.1, max: 1.1, s: 0.08 + Math.random() * 0.16, c: Math.random() < 0.5 ? c1 : c2 });
+}
+if (!played[b.mat] && sndT <= 0) { Arcade.sfx(b.mat === 'glass' ? 'pop' : b.mat === 'stone' ? 'drop' : 'place', 4); played[b.mat] = 1; }
+}
+}
+if (events.length) { sndT = 0.05; bodies = bodies.filter((b) => !b.dead); stats(); }
+events.length = 0;
+}
+
+/* ---------- Update ---------- */
+function birdTouching() {
+for (const ar of arbiters.values()) if (ar.A === bird || ar.B === bird) return true;
+return false;
+}
+function update(dt) {
+levelT += dt; sndT -= dt;
+if (levelT > 1.2) dmgOn = true;
+accum += dt;
+while (accum >= DT) {
+step(DT); accum -= DT;
+if (bird && !bird.dead && mode === 'fly' && hitT < 0 && birdTouching()) { hitT = 0; Arcade.sfx('bounce'); }
+handleEvents();
+}
+// particles
+for (const p of parts) {
+p.life -= dt;
+if (p.k === 'shard' || p.k === 'spark') { p.vy -= (p.k === 'shard' ? 18 : 6) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.a != null) p.a += p.va * dt; }
+else if (p.k === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; }
+}
+parts = parts.filter((p) => p.life > 0);
+if (banner) { banner.t += dt; if (banner.t > 2.2) banner = null; }
+
+let target = CAM_L, ty = 0;
+if (mode === 'intro') {
+introT += dt;
+if (introT > 1.1) mode = 'aim';
+} else if (mode === 'fly' || mode === 'settle') {
+if (bird && !bird.dead) {
+target = Math.max(CAM_L, bird.x - viewW * 0.62);
+ty = Math.max(0, bird.y - (groundY / S) * 0.85);
+if (mode === 'fly') {
+flyT += dt;
+if (hitT >= 0) hitT += dt;
+if (performance.now() - lastTrail > 35 && hitT < 0) { trail.push({ x: bird.x, y: bird.y, r: trail.length % 3 === 0 ? 0.13 : 0.08 }); lastTrail = performance.now(); }
+if (btype === 'bomb' && !used && hitT > 1.2) ability();
+const sp = Math.hypot(bird.vx, bird.vy);
+bird.slowT = sp < 0.5 ? (bird.slowT || 0) + dt : 0;
+if (!bird.dead && (bird.x > structMax + 10 || flyT > 12 || bird.slowT > 0.8 || hitT > 5 || (monLeft <= 0 && hitT > 1))) finishBird();
+}
+} else if (mode === 'fly') finishBird(true);
+else target = camTargetKeep;
+if (mode === 'settle') {
+settleT += dt;
+const moving = bodies.some((b) => !b.isStatic && !b.sleep && !b.dead && b !== bird && Math.hypot(b.vx, b.vy) > 0.3);
+if (bird && !bird.dead && settleT > 0.4) finishBird();
+if ((!moving && settleT > 0.8) || settleT > 4) nextTurn();
+}
+} else if (mode === 'clear') {
+target = camTargetKeep;
+clearT += dt;
+if (clearT > 0.9 && queue.length && clearT - 0.9 > (bonusN + 1) * 0.42) {
+queue.shift(); bonusN++;
+Arcade.addScore(1000); Arcade.sfx('coin');
+{ const p = view.toStage(36, panelY() - 24); Arcade.floatText(p.x, p.y, '+1000', '#fde68a'); }
+stats();
+}
+if (clearT > 1.6 + bonusN * 0.42 && !queue.length && clearT > 2.4) { level++; buildLevel(level); }
+}
+if (mode !== 'clear' && mode !== 'settle') camTargetKeep = target;
+if (mode === 'settle' && bird && !bird.dead) camTargetKeep = target;
+if (monLeft <= 0 && (mode === 'aim' || mode === 'drag' || mode === 'settle')) clearLevel();
+camX += (target - camX) * Math.min(1, dt * (mode === 'intro' ? 3 : 4));
+camY += (ty - camY) * Math.min(1, dt * 4);
+}
+let camTargetKeep = CAM_L, bonusN = 0;
+function clearLevel() {
+if (bird) bird.dead = true;
+mode = 'clear'; clearT = 0; bonusN = 0; pull = null;
+camTargetKeep = CAM_L;
+banner = { text: L('Level clear!'), t: 0 };
+Arcade.sfx('level'); Arcade.vibrate(30);
+Arcade.confetti(70);
+}
+function nextTurn() {
+if (bird) { bodies = bodies.filter((b) => b !== bird); bird = null; }
+if (monLeft <= 0) return clearLevel();
+if (!queue.length) {
+mode = 'over';
+const id = runId;
+setTimeout(() => { if (id === runId && Arcade.playing) Arcade.gameOver(Arcade.score, { title: 'Out of birds', stats: [['Level', level], ['Monsters', monPopped], ['Blocks', blocksBroken]], meta: { level, monsters: monPopped, blocks: blocksBroken } }); }, 700);
+return;
+}
+mode = 'aim'; used = false;
+stats();
+}
+
+/* ---------- Drawing ---------- */
+function sky() {
+const g = ctx.createLinearGradient(0, 0, 0, groundY);
+g.addColorStop(0, '#4aa3e0'); g.addColorStop(0.7, '#a6dcf6'); g.addColorStop(1, '#e3f5fc');
+ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h);
+ctx.fillStyle = 'rgba(255,248,200,.9)'; ctx.beginPath(); ctx.arc(320 - camX * 2, 90 + camY * 2, 30, 0, 7); ctx.fill();
+ctx.fillStyle = 'rgba(255,255,255,.85)';
+for (let i = 0; i < 6; i++) {
+const cx = ((i * 173 - camX * S * 0.15) % 700 + 700) % 700 - 120, cy = 60 + (i * 53) % 150 + camY * S * 0.15;
+ctx.beginPath(); ctx.arc(cx, cy, 18, 0, 7); ctx.arc(cx + 22, cy - 9, 22, 0, 7); ctx.arc(cx + 46, cy, 16, 0, 7); ctx.fill();
+}
+hills(0.12, Math.max(120, groundY * 0.34), '#a9d3c8', 0.008, 46);
+hills(0.25, Math.max(90, groundY * 0.22), '#8fc7a5', 0.011, 40);
+hills(0.45, Math.max(60, groundY * 0.11), '#6fb07a', 0.017, 28);
+}
+function hills(par, h, col, f, amp) {
+ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, view.h);
+const base = groundY + camY * S;
+for (let x = 0; x <= view.w + 10; x += 10) {
+const wx = x + camX * S * par;
+ctx.lineTo(x, base - h - Math.sin(wx * f) * amp - Math.sin(wx * f * 2.3 + 1) * amp * 0.4);
+}
+ctx.lineTo(view.w, view.h); ctx.fill();
+}
+function drawBox(b) {
+ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
+const w = b.hw * 2, h = b.hh * 2;
+if (b.mat === 'ground') {
+ctx.fillStyle = '#8b5a2b'; ctx.fillRect(-b.hw, -b.hh, w, h);
+ctx.fillStyle = '#5fb233'; ctx.fillRect(-b.hw, b.hh - 0.22, w, 0.22);
+ctx.restore(); return;
+}
+const [c1, c2] = MCOL[b.mat];
+ctx.fillStyle = b.mat === 'glass' ? 'rgba(180,228,255,.55)' : c1;
+ctx.strokeStyle = c2; ctx.lineWidth = 0.06;
+ctx.fillRect(-b.hw, -b.hh, w, h); ctx.strokeRect(-b.hw + 0.03, -b.hh + 0.03, w - 0.06, h - 0.06);
+ctx.lineWidth = 0.035;
+if (b.mat === 'wood') {
+ctx.strokeStyle = 'rgba(120,70,25,.45)'; ctx.beginPath();
+if (w >= h) { ctx.moveTo(-b.hw + 0.15, -b.hh * 0.3); ctx.lineTo(b.hw - 0.3, -b.hh * 0.3); ctx.moveTo(-b.hw + 0.4, b.hh * 0.35); ctx.lineTo(b.hw - 0.15, b.hh * 0.35); }
+else { ctx.moveTo(-b.hw * 0.3, -b.hh + 0.15); ctx.lineTo(-b.hw * 0.3, b.hh - 0.3); ctx.moveTo(b.hw * 0.35, -b.hh + 0.4); ctx.lineTo(b.hw * 0.35, b.hh - 0.15); }
+ctx.stroke();
+} else if (b.mat === 'glass') {
+ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.06; ctx.beginPath();
+ctx.moveTo(-b.hw + 0.12, b.hh - 0.3); ctx.lineTo(-b.hw + 0.3, b.hh - 0.12); ctx.stroke();
+} else {
+ctx.fillStyle = 'rgba(70,78,90,.45)';
+for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(Math.sin(b.seed + i * 2.1) * b.hw * 0.7, Math.cos(b.seed * 1.3 + i * 1.7) * b.hh * 0.7, 0.05 + (i % 2) * 0.03, 0, 7); ctx.fill(); }
+}
+const dmg = 1 - b.hp / b.maxHp;
+if (dmg > 0.25) {
+ctx.strokeStyle = b.mat === 'glass' ? 'rgba(255,255,255,.9)' : 'rgba(40,25,10,.7)'; ctx.lineWidth = 0.04; ctx.beginPath();
+const n = dmg > 0.6 ? 2 : 1;
+for (let k = 0; k < n; k++) {
+let x = Math.sin(b.seed + k * 3) * b.hw * 0.6, y = -b.hh;
+ctx.moveTo(x, y);
+for (let j = 1; j <= 4; j++) { x += Math.sin(b.seed * (j + 1) + k) * Math.min(b.hw, 0.25); y += h / 4; ctx.lineTo(x, y); }
+}
+ctx.stroke();
+}
+ctx.restore();
+}
+function drawMonster(b) {
+const r = b.r, hurtM = b.hp < b.maxHp * 0.6, blink = Math.sin(performance.now() / 700 + b.seed) > 0.97;
+ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a);
+ctx.fillStyle = '#f3e7b3'; ctx.strokeStyle = '#a8955a'; ctx.lineWidth = 0.04;
+for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * r * 0.3, r * 0.82); ctx.quadraticCurveTo(s * r * 0.62, r * 1.25, s * r * 0.72, r * 1.38); ctx.lineTo(s * r * 0.62, r * 0.68); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+ctx.fillStyle = '#6fd24a'; ctx.strokeStyle = '#2f7a1f'; ctx.lineWidth = 0.06;
+ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#9be87a'; ctx.beginPath(); ctx.ellipse(0, -r * 0.35, r * 0.62, r * 0.45, 0, 0, 7); ctx.fill();
+ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(-r * 0.4, r * 0.45, r * 0.2, 0, 7); ctx.fill();
+ctx.fillStyle = '#2f7a1f'; for (const [dx, dy] of [[0.55, 0.1], [-0.6, -0.15], [0.3, 0.62]]) { ctx.beginPath(); ctx.arc(dx * r, dy * r, r * 0.07, 0, 7); ctx.fill(); }
+ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2f7a1f'; ctx.lineWidth = 0.04;
+if (blink) { ctx.beginPath(); ctx.moveTo(-r * 0.3, r * 0.25); ctx.lineTo(r * 0.3, r * 0.25); ctx.stroke(); }
+else {
+ctx.beginPath(); ctx.arc(0, r * 0.25, r * 0.3, 0, 7); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#7b3fe4'; ctx.beginPath(); ctx.arc(-r * 0.09, r * 0.23, r * 0.15, 0, 7); ctx.fill();
+ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-r * 0.11, r * 0.23, r * 0.07, 0, 7); ctx.fill();
+ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-r * 0.04, r * 0.3, r * 0.035, 0, 7); ctx.fill();
+}
+if (hurtM) { ctx.strokeStyle = '#4b3b8f'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, r * 0.25, r * 0.36, 0, 7); ctx.stroke(); }
+ctx.fillStyle = '#2a1a12'; ctx.beginPath(); ctx.ellipse(0, -r * 0.38, r * 0.34, r * 0.16, 0, Math.PI, Math.PI * 2); ctx.fill();
+ctx.fillStyle = '#fff'; ctx.fillRect(-r * 0.2, -r * 0.4, r * 0.11, r * 0.1); ctx.fillRect(r * 0.09, -r * 0.4, r * 0.11, r * 0.1);
+ctx.restore();
+}
+function drawBird(x, y, a, type, sc = 1) {
+const B = BIRDS[type], r = B.r * sc;
+ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+ctx.fillStyle = '#1b1b1b';
+ctx.beginPath(); ctx.moveTo(-r * 0.8, 0.05); ctx.lineTo(-r * 1.45, r * 0.35); ctx.lineTo(-r * 1.3, 0); ctx.lineTo(-r * 1.45, -r * 0.25); ctx.fill();
+if (type === 'bomb') { ctx.strokeStyle = '#6b5a3a'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(0, r); ctx.quadraticCurveTo(r * 0.3, r * 1.4, r * 0.1, r * 1.55); ctx.stroke(); ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.arc(r * 0.1, r * 1.55, 0.08 + Math.random() * 0.04, 0, 7); ctx.fill(); }
+if (type === 'yellow') { ctx.fillStyle = B.dark; ctx.beginPath(); ctx.moveTo(-r * 0.2, r * 0.9); ctx.lineTo(-r * 0.05, r * 1.35); ctx.lineTo(r * 0.15, r * 0.9); ctx.fill(); }
+ctx.fillStyle = B.col; ctx.strokeStyle = B.dark; ctx.lineWidth = 0.05;
+ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+ctx.fillStyle = type === 'bomb' ? '#55565f' : '#f6e3c3'; ctx.beginPath(); ctx.ellipse(r * 0.1, -r * 0.45, r * 0.62, r * 0.4, 0, 0, 7); ctx.fill();
+for (const s of [0, 1]) {
+const ex = r * (0.2 + s * 0.34), ey = r * 0.22;
+ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, r * 0.2, 0, 7); ctx.fill();
+ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(ex + r * 0.07, ey, r * 0.09, 0, 7); ctx.fill();
+}
+ctx.strokeStyle = '#111'; ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.moveTo(r * 0.02, r * 0.5); ctx.lineTo(r * 0.42, r * 0.36); ctx.lineTo(r * 0.78, r * 0.5); ctx.stroke();
+ctx.fillStyle = '#f5a623'; ctx.strokeStyle = '#a8650c'; ctx.lineWidth = 0.03;
+ctx.beginPath(); ctx.moveTo(r * 0.62, r * 0.05); ctx.lineTo(r * 1.25, -r * 0.12); ctx.lineTo(r * 0.62, -r * 0.32); ctx.closePath(); ctx.fill(); ctx.stroke();
+ctx.restore();
+}
+function drawSling(front) {
+ctx.fillStyle = '#7a4a1e'; ctx.strokeStyle = '#4e2e10'; ctx.lineWidth = 0.05;
+ctx.save(); ctx.translate(0, 0);
+if (!front) {
+ctx.beginPath(); ctx.moveTo(-0.16, 0); ctx.lineTo(-0.16, 1.25); ctx.lineTo(0.3, 2.15); ctx.lineTo(0.5, 2.05); ctx.lineTo(0.16, 1.2); ctx.lineTo(0.16, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+} else {
+ctx.beginPath(); ctx.moveTo(-0.16, 1.05); ctx.lineTo(-0.5, 2.05); ctx.lineTo(-0.3, 2.15); ctx.lineTo(0.06, 1.25); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+ctx.restore();
+}
+function band(x, y, fx, fy) { ctx.strokeStyle = '#3a210c'; ctx.lineWidth = 0.13; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(x, y); ctx.stroke(); }
+
+function draw() {
+const k = canvas.width / view.w;
+ctx.setTransform(k, 0, 0, canvas.height / view.h, 0, 0);
+sky();
+// world space: metres, y up
+ctx.save(); ctx.translate(-camX * S, groundY + camY * S); ctx.scale(S, -S);
+const deep = (view.h - groundY) / S + camY + 1;
+ctx.fillStyle = '#7c4f24'; ctx.fillRect(camX - 1, -deep, viewW + 2, deep);
+ctx.fillStyle = '#5fb233'; ctx.fillRect(camX - 1, -0.3, viewW + 2, 0.3);
+ctx.fillStyle = '#4c9a28';
+for (let x = Math.floor(camX) - 1; x < camX + viewW + 1; x += 0.5) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 0.12, 0.16); ctx.lineTo(x + 0.25, 0); ctx.fill(); }
+ctx.fillStyle = 'rgba(255,255,255,.75)';
+for (const t of trail) { ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill(); }
+const wait = mode === 'aim' || mode === 'drag' || mode === 'intro' ? queue.slice(1) : queue;
+const now = performance.now() / 1000;
+drawSling(false);
+// bird on the sling
+let onSling = null;
+if ((mode === 'aim' || mode === 'drag' || mode === 'intro') && queue.length) {
+const p = pull || { x: 0, y: 0 };
+onSling = { x: ANCHOR.x + p.x, y: ANCHOR.y + p.y, t: queue[0] };
+band(onSling.x - 0.3, onSling.y, 0.42, 2.08);
+}
+for (const b of bodies) if (b.kind === 'box') drawBox(b);
+for (const b of bodies) if (b.mat === 'mon') drawMonster(b);
+if (bird && !bird.dead) drawBird(bird.x, bird.y, bird.a, btype);
+if (onSling) { drawBird(onSling.x, onSling.y, pull ? Math.atan2(-pull.y, -pull.x) : 0, onSling.t); band(onSling.x - 0.3, onSling.y, -0.4, 2.08); }
+drawSling(true);
+// aim arc (first part only)
+if (pull && mode === 'drag') {
+const v = launchV();
+let px = ANCHOR.x + pull.x, py = ANCHOR.y + pull.y;
+for (let i = 1; i <= 15; i++) {
+const t = i * 0.05;
+const x = px + v.x * t, y = py + v.y * t - 0.5 * G * t * t;
+ctx.fillStyle = `rgba(255,255,255,${1 - i / 17})`;
+ctx.beginPath(); ctx.arc(x, y, 0.13 - i * 0.004, 0, 7); ctx.fill();
+}
+}
+for (const p of parts) {
+const a = Math.max(0, p.life / p.max);
+if (p.k === 'shard') { ctx.save(); ctx.globalAlpha = Math.min(1, a * 2); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s, -p.s / 2, p.s * 2, p.s); ctx.restore(); }
+else if (p.k === 'spark') { ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * a + 0.03, 0, 7); ctx.fill(); }
+else if (p.k === 'puff') { ctx.globalAlpha = a * 0.85; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (1.6 - a * 0.6), 0, 7); ctx.fill(); }
+else if (p.k === 'ring') { ctx.globalAlpha = a; ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (1 - a * 0.7), 0, 7); ctx.stroke(); }
+}
+ctx.globalAlpha = 1;
+ctx.restore();
+// panel in the ground: waiting birds + level
+const py = panelY();
+ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(10, py - 28, 380, 56, 16); else ctx.rect(10, py - 28, 380, 56); ctx.fill();
+wait.forEach((t, i) => { if (i > 6) return; ctx.save(); ctx.translate(36 + i * 40, py + 2 - Math.max(0, Math.sin(now * 3 + i * 1.7)) * 4); ctx.scale(30, -30); drawBird(0, 0, 0, t); ctx.restore(); });
+ctx.textAlign = 'right'; ctx.font = '800 20px Outfit, sans-serif'; ctx.fillStyle = '#fff';
+ctx.fillText(L('Level') + ' ' + level, 376, py + 7);
+// screen-space text
+ctx.textAlign = 'center';
+if (banner) {
+const t = banner.t, a = t < 0.2 ? t / 0.2 : t > 1.7 ? Math.max(0, (2.2 - t) / 0.5) : 1, sc = t < 0.2 ? 0.6 + t * 2 : 1;
+ctx.save(); ctx.globalAlpha = a; ctx.translate(200, view.h * 0.3); ctx.scale(sc, sc);
+ctx.font = '800 40px Outfit, sans-serif'; ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(30,40,80,.7)'; ctx.strokeText(banner.text, 0, 0);
+ctx.fillStyle = '#fff'; ctx.fillText(banner.text, 0, 0); ctx.restore();
+}
+if (Arcade.playing && mode === 'aim' && level === 1 && queue.length) {
+ctx.globalAlpha = 0.6 + Math.sin(now * 4) * 0.3; ctx.font = '700 17px Outfit, sans-serif'; ctx.fillStyle = '#fff';
+ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 4; const hy = Math.min(view.h - 22, py + 58); ctx.strokeText('← ' + L('Drag back to aim'), 200, hy); ctx.fillText('← ' + L('Drag back to aim'), 200, hy); ctx.globalAlpha = 1;
+}
+if (mode === 'fly' && !used && bird && !bird.dead) {
+ctx.font = '800 22px Outfit, sans-serif'; ctx.fillStyle = btype === 'bomb' ? '#ffb02e' : '#fff176';
+ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 5; ctx.globalAlpha = 0.7 + Math.sin(now * 10) * 0.3;
+ctx.strokeText(L('Tap!'), 200, 70); ctx.fillText(L('Tap!'), 200, 70); ctx.globalAlpha = 1;
+}
+}
+
+function loop(t) {
+const dt = Math.min(1 / 30, (t - (lastT || t)) / 1000); lastT = t;
+if (Arcade.playing && mode !== 'over') update(dt);
+draw();
+requestAnimationFrame(loop);
+}
+
+/* ---------- Input ---------- */
+let ptr = null;
+canvas.addEventListener('pointerdown', (e) => {
+if (!Arcade.playing) return;
+e.preventDefault();
+const p = view.point(e);
+if (mode === 'intro') { introT = 1.1; return; }
+if (mode === 'fly') { ability(); return; }
+if (mode === 'aim' && queue.length) {
+ptr = e.pointerId; dragStart = p; mode = 'drag'; setPull(0, 0); kbAim = null;
+try { canvas.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+Arcade.sfx('move');
+}
+});
+canvas.addEventListener('pointermove', (e) => {
+if (mode !== 'drag' || e.pointerId !== ptr || !dragStart) return;
+const p = view.point(e), prev = pull ? Math.hypot(pull.x, pull.y) : 0;
+setPull((p.x - dragStart.x) / DRAG, -(p.y - dragStart.y) / DRAG);
+const now = Math.hypot(pull.x, pull.y);
+if (Math.floor(now * 3) !== Math.floor(prev * 3) && now > prev) Arcade.sfx('bounce');
+});
+const release = (e) => {
+if (mode !== 'drag' || e.pointerId !== ptr) return;
+ptr = null; dragStart = null;
+if (Arcade.playing) launch(); else { pull = null; mode = 'aim'; }
+};
+canvas.addEventListener('pointerup', release);
+canvas.addEventListener('pointercancel', (e) => { if (e.pointerId === ptr) { ptr = null; pull = null; mode = 'aim'; } });
+window.addEventListener('keydown', (e) => {
+if (!Arcade.playing) return;
+const arrows = { ArrowUp: [0, 0.05], ArrowDown: [0, -0.05], ArrowRight: [0.04, 0], ArrowLeft: [-0.04, 0] };
+if (arrows[e.key] && (mode === 'aim' || (mode === 'drag' && kbAim))) {
+e.preventDefault();
+if (!kbAim) kbAim = { ang: 0.7, pow: 0.75 };
+kbAim.ang = Math.max(-0.6, Math.min(1.45, kbAim.ang + arrows[e.key][1]));
+kbAim.pow = Math.max(0.2, Math.min(1, kbAim.pow + arrows[e.key][0]));
+mode = 'drag'; setPull(-Math.cos(kbAim.ang) * kbAim.pow * MAXPULL, -Math.sin(kbAim.ang) * kbAim.pow * MAXPULL);
+} else if (e.code === 'Space') {
+e.preventDefault();
+if (mode === 'drag' && kbAim) launch();
+else if (mode === 'aim') { kbAim = kbAim || { ang: 0.7, pow: 0.75 }; mode = 'drag'; setPull(-Math.cos(kbAim.ang) * kbAim.pow * MAXPULL, -Math.sin(kbAim.ang) * kbAim.pow * MAXPULL); }
+else if (mode === 'fly') ability();
+else if (mode === 'intro') introT = 1.1;
+}
+});
+
+Arcade.init({
+id: 'bird-sling',
+subtitle: 'Pull back, aim and launch birds to knock down the towers.',
+howTo: [
+'<b>Drag back</b> anywhere and let go to launch. The dotted line shows your aim.',
+'Pop every 👾 monster to clear the level. Spare birds give <b>+1000</b> each.',
+'<b>Yellow</b> birds speed up and <b>black</b> birds explode: tap while they fly!',
+'Glass breaks easily, wood less, stone is tough. Run out of birds and it’s over.',
+'Keyboard: arrow keys to aim, Space to launch.',
+],
+onStart() {
+runId++; level = 1; monPopped = 0; blocksBroken = 0; accum = 0; sndT = 0; ptr = null; kbAim = null;
+buildLevel(level);
+},
+});
+// ground sits low; the strip under it holds the bird queue and the level, so there is less empty sky
+function groundAt(h) { return Math.round(Math.min(h - 110, Math.max(h * 0.7, h - 190))); }
+function panelY() { return groundY + camY * S + Math.min(62, (view.h - groundY) * 0.45); }
+view = Arcade.fitCanvas(canvas, { w: 400, minH: 560, maxH: 900, pad: 0, onResize: (v) => { groundY = groundAt(v.h); } });
+ctx = view.ctx;
+groundY = groundAt(view.h);
+level = 1; monPopped = 0; blocksBroken = 0; accum = 0; sndT = 0;
+buildLevel(1); banner = null; mode = 'aim';
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

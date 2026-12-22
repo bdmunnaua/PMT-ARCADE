@@ -3,7 +3,7 @@
  * reports a result or a winner. Results come only from the trusted settlement interface.
  */
 import { Hono, type MiddlewareHandler } from 'hono';
-import { createDisputeSchema, createMatchSchema, joinByCodeSchema, openMatchesQuerySchema, quickMatchSchema } from '@arena/shared';
+import { createDisputeSchema, createMatchSchema, inviteToMatchSchema, joinByCodeSchema, openMatchesQuerySchema, quickMatchSchema } from '@arena/shared';
 import type { AppEnv } from '../env';
 import { ok, param, parseBody, parseQuery } from '../lib/http';
 import { idempotency, rateLimit, requireUser } from '../middleware';
@@ -33,6 +33,9 @@ export function matchRoutes(auth: MiddlewareHandler<AppEnv>) {
     return ok(c, await c.get('services').matches.joinByCode(c.get('user'), input.code));
   });
 
+  /** people you have played with — invite them straight to your next private room */
+  r.get('/recent-players', async (c) => ok(c, await c.get('services').matches.recentPlayers(c.get('user').id)));
+
   r.get('/:id', async (c) => ok(c, await c.get('services').matches.get(param(c, 'id'), c.get('user').id)));
 
   r.post('/:id/join', rateLimit('match_join'), async (c) => ok(c, await c.get('services').matches.join(c.get('user'), param(c, 'id'))));
@@ -57,6 +60,12 @@ export function matchRoutes(auth: MiddlewareHandler<AppEnv>) {
       }
     }
     return ok(c, res.match);
+  });
+
+  /** invite people from your recent-players list to this private room (pop-up + notification) */
+  r.post('/:id/invite', rateLimit('match_join'), async (c) => {
+    const input = await parseBody(c, inviteToMatchSchema);
+    return ok(c, await c.get('services').matches.invite(c.get('user'), param(c, 'id'), input.userIds));
   });
 
   r.post('/:id/disputes', rateLimit('dispute_create'), async (c) => {

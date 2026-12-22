@@ -41,6 +41,16 @@ export const ARCADE_GAMES: Record<string, ArcadeGameRule> = {
   'bounce-up': { name: 'Bounce Up', genre: 'Arcade', emoji: '🦘', tag: 'Jump higher', colors: ['#db2777', '#4c1d95'], isNew: true, divisor: 20, maxPerRun: 80, minSec: 5, maxScorePerSec: 80, maxScore: 500000, slack: 40 },
   'rhythm-tiles': { name: 'Rhythm Tiles', genre: 'Music', emoji: '🎹', tag: 'Tap the beat', colors: ['#0f172a', '#6366f1'], isNew: true, divisor: 4, maxPerRun: 80, minSec: 5, maxScorePerSec: 10, maxScore: 20000, slack: 10 },
   'learn-english': { name: 'Learn English', genre: 'Learning', emoji: '📚', tag: 'বাংলা → English', colors: ['#14b8a6', '#0e7490'], isNew: true, divisor: 10, maxPerRun: 100, minSec: 10, maxScorePerSec: 30, maxScore: 100000, slack: 40 },
+  'arrow-escape': { name: 'Arrow Escape', genre: 'Puzzle', emoji: '➡️', tag: 'Tap & escape', colors: ['#6366f1', '#06b6d4'], isNew: true, divisor: 60, maxPerRun: 100, minSec: 10, maxScorePerSec: 80, maxScore: 150000, slack: 300 },
+  'sudoku': { name: 'Sudoku', genre: 'Puzzle', emoji: '🔢', tag: 'Classic 9×9', colors: ['#0ea5e9', '#4f46e5'], isNew: true, divisor: 30, maxPerRun: 100, minSec: 30, maxScorePerSec: 30, maxScore: 100000, slack: 1000 },
+  'bird-sling': { name: 'Bird Sling', genre: 'Action', emoji: '🐦', tag: 'Aim & smash', colors: ['#ef4444', '#0ea5e9'], isNew: true, divisor: 100, maxPerRun: 80, minSec: 20, maxScorePerSec: 250, maxScore: 1000000, slack: 6000 },
+  'word-guess': { name: 'Word Guess', genre: 'Word', emoji: '🔤', tag: 'Guess 5 letters', colors: ['#22a35a', '#d4a017'], isNew: true, divisor: 60, maxPerRun: 80, minSec: 30, maxScorePerSec: 60, maxScore: 300000, slack: 1200 },
+  'lane-runner': { name: 'Lane Runner', genre: 'Action', emoji: '🏃', tag: 'Swipe & dodge', colors: ['#f97316', '#2563eb'], isNew: true, divisor: 40, maxPerRun: 80, minSec: 8, maxScorePerSec: 130, maxScore: 300000, slack: 150 },
+  'helix-drop': { name: 'Helix Drop', genre: 'Arcade', emoji: '🌀', tag: 'Spin & drop', colors: ['#06b6d4', '#7c3aed'], isNew: true, divisor: 40, maxPerRun: 80, minSec: 8, maxScorePerSec: 120, maxScore: 200000, slack: 200 },
+  'cricket-smash': { name: 'Cricket Smash', genre: 'Sports', emoji: '🏏', tag: 'Time your shots', colors: ['#16a34a', '#dc2626'], isNew: true, divisor: 4, maxPerRun: 80, minSec: 20, maxScorePerSec: 5, maxScore: 460, slack: 20 },
+  'penalty-kick': { name: 'Penalty Kick', genre: 'Sports', emoji: '⚽', tag: 'Swipe to score', colors: ['#22c55e', '#1e3a8a'], isNew: true, divisor: 4, maxPerRun: 80, minSec: 10, maxScorePerSec: 15, maxScore: 5000, slack: 40 },
+  'tile-match': { name: 'Tile Match', genre: 'Puzzle', emoji: '🥭', tag: 'Match 3 tiles', colors: ['#10b981', '#f59e0b'], isNew: true, divisor: 25, maxPerRun: 100, minSec: 20, maxScorePerSec: 35, maxScore: 150000 },
+  'solitaire': { name: 'Solitaire', genre: 'Cards', emoji: '🃏', tag: 'Classic Klondike', colors: ['#16a34a', '#b91c1c'], isNew: true, divisor: 15, maxPerRun: 100, minSec: 30, maxScorePerSec: 40, maxScore: 30000 },
 };
 
 /** Daily check-in reward by streak day, in PMT (day 7+ repeats the last value). */

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Word Guess: Play Free Online, No Download | PMT Arcade</title>
+<!-- SEO -->
+<meta name="description" content="Word Guess: free 5-letter word puzzle online. Guess the English word in 6 tries, learn its Bangla meaning and earn PMT.">
+<link rel="canonical" href="https://pmtarcade.com/games/word-guess/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PMT Arcade">
+<meta property="og:title" content="Word Guess: Play Free Online, No Download | PMT Arcade">
+<meta property="og:description" content="Word Guess: free 5-letter word puzzle online. Guess the English word in 6 tries, learn its Bangla meaning and earn PMT.">
+<meta property="og:url" content="https://pmtarcade.com/games/word-guess/">
+<meta property="og:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Word Guess: Play Free Online, No Download | PMT Arcade">
+<meta name="twitter:description" content="Word Guess: free 5-letter word puzzle online. Guess the English word in 6 tries, learn its Bangla meaning and earn PMT.">
+<meta name="twitter:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Word Guess", "url": "https://pmtarcade.com/games/word-guess/", "description": "Word Guess: free 5-letter word puzzle online. Guess the English word in 6 tries, learn its Bangla meaning and earn PMT.", "genre": "Word", "gamePlatform": ["Web browser", "Android", "iOS"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pmtarcade.com/arcade-assets/og-image.png", "publisher": {"@type": "Organization", "name": "PMT Arcade", "url": "https://pmtarcade.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Games", "item": "https://pmtarcade.com/"}, {"@type": "ListItem", "position": 2, "name": "Word Guess", "item": "https://pmtarcade.com/games/word-guess/"}]}</script>
+<!-- /SEO -->
+<link rel="icon" href="../../arcade-assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../arcade-assets/theme.css">
+<link rel="stylesheet" href="../sdk/sdk.css">
+<style>
+  body { --game-bg: radial-gradient(120% 90% at 50% 0%, #1e3a5f 0%, #121a33 55%, #0a0e1f 100%); --ok: #22a35a; --near: #d4a017; --no: #3a4058; }
+  .bn { font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif; }
+  .wg { width: min(100%, 520px); height: 100%; display: flex; flex-direction: column; align-items: center; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+  .bar { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--muted); min-height: 34px; }
+  .bar b { color: #fff; }
+  .hintbtn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.06); font-weight: 700; font-size: .8rem; cursor: pointer; color: #fde68a; }
+  .hintbtn:disabled { opacity: .4; cursor: default; }
+  .hintline { min-height: 1.3em; font-size: .95rem; color: #a7f3d0; text-align: center; }
+  .boardwrap { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; width: 100%; }
+  .board { display: grid; grid-template-rows: repeat(6, var(--t)); gap: var(--g); }
+  .row { display: grid; grid-template-columns: repeat(5, var(--t)); gap: var(--g); }
+  .row.shake { animation: shake .45s; }
+  @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(5px); } 30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); } }
+  .tile { width: var(--t); height: var(--t); display: grid; place-items: center; font-weight: 800; font-size: calc(var(--t) * .52); text-transform: uppercase; border-radius: 10px; border: 2px solid rgba(255,255,255,.14); background: rgba(255,255,255,.03); color: #fff; user-select: none; transform-style: preserve-3d; }
+  .tile.filled { border-color: rgba(255,255,255,.42); animation: pop .12s ease-out; }
+  .tile.correct, .tile.present, .tile.absent { border-color: transparent; }
+  .tile.correct { background: linear-gradient(180deg, #2fbf6d, #1e8f4e); box-shadow: 0 4px 0 #166a3a; }
+  .tile.present { background: linear-gradient(180deg, #e9b82a, #c08f0c); box-shadow: 0 4px 0 #8c6a08; }
+  .tile.absent { background: linear-gradient(180deg, #4a5170, #363b55); box-shadow: 0 4px 0 #24283c; }
+  .tile.flip { animation: flip .5s ease-in-out both; }
+  .tile.win { animation: jump .55s ease both; }
+  @keyframes pop { 50% { transform: scale(1.12); } }
+  @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+  @keyframes jump { 30% { transform: translateY(-38%); } 55% { transform: translateY(6%); } 75% { transform: translateY(-8%); } }
+  .kb { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 7px; padding-bottom: 4px; }
+  .kr { display: flex; gap: 5px; justify-content: center; }
+  .key { flex: 1 1 0; max-width: 46px; height: var(--kh, 54px); border-radius: 9px; border: 0; background: #5b6385; color: #fff; font-weight: 700; font-size: 1.05rem; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.35); transition: background .25s, transform .06s; touch-action: manipulation; }
+  .key.wide { flex: 1.6 1 0; max-width: 74px; font-size: .78rem; }
+  .key:active, .key.down { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  .key.correct { background: #22a35a; } .key.present { background: #c99a12; } .key.absent { background: #2a2e42; color: rgba(255,255,255,.55); }
+  .sp { flex: .5 1 0; }
+  .toast { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); background: #f8fafc; color: #0f172a; font-weight: 800; padding: 10px 16px; border-radius: 12px; z-index: 12; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: opacity .3s; white-space: nowrap; }
+  .toast.hide { opacity: 0; }
+  .card { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center; padding: 16px; background: rgba(6,8,20,.6); backdrop-filter: blur(4px); animation: fade .25s ease; }
+  .card.hidden { display: none; }
+  @keyframes fade { from { opacity: 0; } }
+  .cardin { width: min(100%, 360px); text-align: center; padding: 22px 18px 18px; border-radius: 24px; background: linear-gradient(180deg, #1f2a4a, #141a32); border: 1px solid var(--line-strong); box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: rise .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes rise { from { transform: translateY(30px) scale(.92); opacity: 0; } }
+  .cardin .hd { font-weight: 800; font-size: 1.35rem; }
+  .cardin .lbl { color: var(--muted); font-size: .8rem; margin-top: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .cardin .big { display: flex; justify-content: center; gap: 5px; margin: 8px 0 4px; }
+  .cardin .big span { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; font-weight: 800; font-size: 1.3rem; text-transform: uppercase; background: linear-gradient(180deg, #2fbf6d, #1e8f4e); }
+  .cardin.miss .big span { background: linear-gradient(180deg, #ef5350, #b71c1c); }
+  .cardin .mean { font-size: 1.6rem; font-weight: 700; color: #a7f3d0; margin: 6px 0 2px; line-height: 1.3; }
+  .cardin .pts { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: left; margin: 14px auto 4px; max-width: 240px; font-size: .92rem; }
+  .cardin .pts b { text-align: right; font-variant-numeric: tabular-nums; }
+  .cardin .pts .tot { border-top: 1px solid var(--line-strong); padding-top: 6px; font-size: 1.05rem; color: #fde68a; }
+  .cardin .acts { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="wg" id="wg">
+    <div class="bar"><span id="info"></span><button class="hintbtn" id="hint"></button></div>
+    <div class="hintline bn" id="hintline"></div>
+    <div class="boardwrap" id="bw"><div class="board" id="board"></div></div>
+    <div class="kb" id="kb"></div>
+  </div>
+  <div class="toast hide" id="toast"></div>
+  <div class="card hidden" id="card"></div>
+</div>
+<script>window.ARCADE_BN = {
+  "Guess the 5-letter word in 6 tries. Learn its Bangla meaning.": "৬ বারের মধ্যে ৫ অক্ষরের শব্দটি খুঁজে বের করুন। সাথে শিখুন বাংলা অর্থ।",
+  "Type a <b>5-letter</b> English word and press <b>Enter</b>.": "<b>৫ অক্ষরের</b> একটি ইংরেজি শব্দ লিখে <b>Enter</b> চাপুন।",
+  "<b>Green</b> = right letter, right spot. <b>Yellow</b> = in the word, wrong spot. <b>Grey</b> = not in the word.": "<b>সবুজ</b> = সঠিক অক্ষর, সঠিক ঘর। <b>হলুদ</b> = অক্ষরটি শব্দে আছে, তবে অন্য ঘরে। <b>ধূসর</b> = অক্ষরটি শব্দে নেই।",
+  "Fewer tries = more points. Words in a row add a <b>streak</b> bonus.": "কম চেষ্টায় বেশি পয়েন্ট। পরপর শব্দ মেলালে <b>স্ট্রিক</b> বোনাস।",
+  "Miss a word and the run ends. 💡 <b>Hint</b> shows the Bangla meaning for half points.": "একটি শব্দ মিস করলে খেলা শেষ। 💡 <b>হিন্ট</b> বাংলা অর্থ দেখায়, তবে পয়েন্ট অর্ধেক।",
+  "Word": "শব্দ",
+  "Words": "শব্দ",
+  "Streak": "স্ট্রিক",
+  "Hint": "হিন্ট",
+  "Hints": "হিন্ট",
+  "Meaning:": "অর্থ:",
+  "Not enough letters": "যথেষ্ট অক্ষর নেই",
+  "Not in word list": "শব্দ তালিকায় নেই",
+  "Solved in 1 try!": "১ বারেই সমাধান!",
+  "Solved in {n} tries!": "{n} বারে সমাধান!",
+  "Genius!": "অসাধারণ!",
+  "Magnificent!": "চমৎকার!",
+  "Impressive!": "দারুণ!",
+  "Splendid!": "খুব ভালো!",
+  "Great!": "বেশ!",
+  "Phew!": "উফ, অল্পের জন্য!",
+  "The word was": "শব্দটি ছিল",
+  "Bangla meaning": "বাংলা অর্থ",
+  "Points": "পয়েন্ট",
+  "Hint used (half)": "হিন্ট নেওয়া হয়েছে (অর্ধেক)",
+  "Streak bonus": "স্ট্রিক বোনাস",
+  "Total": "মোট",
+  "Next word": "পরের শব্দ",
+  "See score": "স্কোর দেখুন",
+  "Listen": "শুনুন",
+  "Missed the word": "শব্দটি মেলেনি",
+  "Avg tries": "গড় চেষ্টা",
+  "Enter": "এন্টার",
+  "Out of tries": "চেষ্টা শেষ"
+};</script>
+<script src="../../config.js"></script>
+<script src="../sdk/sdk.js"></script>
+<script>
+(() => {
+  const L = (s) => (document.documentElement.lang === 'bn' && window.ARCADE_BN[s]) || s;
+  /* Answers (with Bangla meaning) and every accepted guess. The answer list is always merged into the guess list. */
+  const ANSWERS = 'about|সম্পর্কে;above|উপরে;actor|অভিনেতা;adult|প্রাপ্তবয়স্ক;after|পরে;again|আবার;agree|একমত হওয়া;alarm|সতর্কসংকেত;album|অ্যালবাম;alive|জীবিত;allow|অনুমতি দেওয়া;alone|একা;along|বরাবর;angel|ফেরেশতা;anger|রাগ;angle|কোণ;angry|রাগান্বিত;ankle|গোড়ালি;apart|আলাদা;apple|আপেল;arrow|তীর;aside|একপাশে;award|পুরস্কার;aware|সচেতন;awake|জাগ্রত;baker|রুটি প্রস্তুতকারী;basic|মৌলিক;beach|সমুদ্রসৈকত;beard|দাড়ি;begin|শুরু করা;below|নিচে;bench|বেঞ্চ;berry|বেরি ফল;birth|জন্ম;black|কালো;blank|ফাঁকা;blind|অন্ধ;block|খণ্ড / ব্লক;blood|রক্ত;bloom|ফুল ফোটা;board|তক্তা / বোর্ড;brain|মস্তিষ্ক;brave|সাহসী;bread|রুটি;break|ভাঙা;brick|ইট;bride|কনে;brief|সংক্ষিপ্ত;bring|আনা;broad|চওড়া;brook|ছোট নদী;brown|বাদামি;brush|ব্রাশ;build|নির্মাণ করা;bunch|গুচ্ছ;buyer|ক্রেতা;cabin|কেবিন / ছোট ঘর;cable|তার;camel|উট;candy|মিছরি / লজেন্স;canoe|ডিঙি নৌকা;cargo|মালামাল;carry|বহন করা;catch|ধরা;cause|কারণ;chain|শিকল;chair|চেয়ার;chalk|চক;charm|আকর্ষণ;cheap|সস্তা;check|যাচাই করা;cheek|গাল;cheer|উল্লাস;chess|দাবা;chest|বুক;chief|প্রধান;child|শিশু;civic|নাগরিক;class|শ্রেণি;clean|পরিষ্কার;clear|স্পষ্ট;clerk|কেরানি;cliff|খাড়া পাহাড়;climb|আরোহণ করা;clock|ঘড়ি;close|কাছে / বন্ধ করা;cloth|কাপড়;cloud|মেঘ;coach|প্রশিক্ষক;coast|উপকূল;color|রং;coral|প্রবাল;couch|সোফা;count|গণনা করা;court|আদালত;cover|ঢাকনা;crane|সারস পাখি;crazy|পাগলাটে;cream|ক্রিম / সর;crisp|মচমচে;crowd|ভিড়;crown|মুকুট;curry|তরকারি;cycle|সাইকেল / চক্র;daily|দৈনিক;dairy|দুগ্ধজাত;daisy|ডেইজি ফুল;dance|নাচ;delay|দেরি;depth|গভীরতা;diary|দিনলিপি;dirty|নোংরা;doubt|সন্দেহ;dozen|ডজন (বারোটি);draft|খসড়া;drama|নাটক;dream|স্বপ্ন;dress|পোশাক;drink|পান করা;drive|গাড়ি চালানো;eagle|ঈগল;early|সকাল সকাল / আগে;earth|পৃথিবী;eight|আট;elbow|কনুই;empty|খালি;enjoy|উপভোগ করা;enter|প্রবেশ করা;equal|সমান;error|ভুল;event|ঘটনা;every|প্রতিটি;exact|সঠিক;extra|অতিরিক্ত;faith|বিশ্বাস;false|মিথ্যা;fancy|শৌখিন;feast|ভোজ;fence|বেড়া;field|মাঠ;fifty|পঞ্চাশ;final|চূড়ান্ত;first|প্রথম;flame|শিখা;flash|ঝলক;flock|ঝাঁক / পাল;floor|মেঝে;flour|আটা / ময়দা;flute|বাঁশি;focus|মনোযোগ;force|শক্তি;forty|চল্লিশ;frame|ফ্রেম / কাঠামো;fresh|তাজা;front|সামনে;frost|হিম / তুষার;fruit|ফল;funny|মজার;ghost|ভূত;giant|দৈত্য;glass|কাচ / গ্লাস;globe|গোলক;glove|দস্তানা;goose|রাজহাঁস;grade|শ্রেণি / মান;grain|শস্যদানা;grand|বিশাল;grape|আঙুর;grass|ঘাস;great|মহান;green|সবুজ;greet|অভিবাদন জানানো;group|দল;guard|পাহারাদার;guess|অনুমান;guest|অতিথি;guide|পথপ্রদর্শক;habit|অভ্যাস;happy|খুশি;heart|হৃদয়;heavy|ভারী;hello|হ্যালো (সম্ভাষণ);hobby|শখ;honey|মধু;honor|সম্মান;horse|ঘোড়া;hotel|হোটেল;house|বাড়ি;human|মানুষ;humor|রসবোধ;ideal|আদর্শ;image|ছবি;index|সূচি;inner|ভেতরের;issue|বিষয়;ivory|হাতির দাঁত;jelly|জেলি;jewel|রত্ন;judge|বিচারক;juice|রস / জুস;knife|ছুরি;knock|টোকা দেওয়া;label|লেবেল;large|বড়;laugh|হাসা;layer|স্তর;learn|শেখা;least|সবচেয়ে কম;leave|ছেড়ে যাওয়া;lemon|লেবু;level|স্তর;light|আলো;limit|সীমা;local|স্থানীয়;lotus|পদ্ম;lucky|ভাগ্যবান;lunar|চাঁদের;lunch|দুপুরের খাবার;magic|জাদু;major|প্রধান;mango|আম;march|কুচকাওয়াজ;match|মিল / ম্যাচ;medal|পদক;melon|ফুটি / তরমুজ;metal|ধাতু;model|নমুনা / মডেল;money|টাকা;month|মাস;moral|নৈতিক;motor|মোটর;mouse|ইঁদুর;mouth|মুখ;movie|চলচ্চিত্র;music|সংগীত;nerve|স্নায়ু;never|কখনো না;night|রাত;noble|মহৎ;noise|শব্দ / গোলমাল;north|উত্তর;novel|উপন্যাস;nurse|সেবিকা / নার্স;ocean|মহাসাগর;offer|প্রস্তাব;often|প্রায়ই;olive|জলপাই;onion|পেঁয়াজ;orbit|কক্ষপথ;order|আদেশ / অর্ডার;other|অন্য;otter|ভোঁদড়;outer|বাইরের;owner|মালিক;paint|রং করা;panda|পান্ডা;panel|প্যানেল;paper|কাগজ;party|অনুষ্ঠান / দল;peace|শান্তি;peach|পিচ ফল;pearl|মুক্তা;petal|পাপড়ি;phone|ফোন;photo|ছবি;piano|পিয়ানো;piece|টুকরো;pilot|বৈমানিক;place|জায়গা;plain|সমভূমি / সাধারণ;plane|বিমান;plant|গাছ / চারা;plate|থালা;point|বিন্দু;power|ক্ষমতা;press|চাপ দেওয়া;price|দাম;pride|গর্ব;prize|পুরস্কার;proof|প্রমাণ;proud|গর্বিত;pupil|ছাত্র;puppy|কুকুরছানা;queen|রানি;quick|দ্রুত;quiet|শান্ত / চুপচাপ;quilt|কাঁথা;radio|রেডিও;rainy|বৃষ্টিময়;raise|তোলা;range|পরিসর;rapid|দ্রুত;raven|দাঁড়কাক;reach|পৌঁছানো;ready|প্রস্তুত;rider|আরোহী;river|নদী;robot|রোবট;rough|অমসৃণ;round|গোল;royal|রাজকীয়;ruler|শাসক / স্কেল;salad|সালাদ;sandy|বালুময়;sauce|সস;scale|মাপনী;scarf|স্কার্ফ / ওড়না;scene|দৃশ্য;score|স্কোর / নম্বর;sense|অনুভূতি;seven|সাত;shade|ছায়া;shape|আকার;share|ভাগ করা;shark|হাঙর;sharp|ধারালো;sheep|ভেড়া;sheet|চাদর;shelf|তাক;shell|খোলস / ঝিনুক;shine|উজ্জ্বল হওয়া;shirt|শার্ট / জামা;shore|তীর;short|ছোট / খাটো;shout|চিৎকার করা;sight|দৃষ্টি;skill|দক্ষতা;sleep|ঘুম;slice|ফালি;slide|পিছলে যাওয়া;small|ছোট;smart|বুদ্ধিমান;smell|গন্ধ;smile|হাসি;smoke|ধোঁয়া;snack|হালকা খাবার;snake|সাপ;solar|সৌর;solid|কঠিন;solve|সমাধান করা;sound|শব্দ;south|দক্ষিণ;space|মহাকাশ / জায়গা;spark|স্ফুলিঙ্গ;speak|কথা বলা;speed|গতি;spend|খরচ করা;spice|মসলা;spoon|চামচ;sport|খেলাধুলা;stage|মঞ্চ;stair|সিঁড়ি;stamp|ডাকটিকিট;stand|দাঁড়ানো;start|শুরু;state|রাষ্ট্র / অবস্থা;steam|বাষ্প;steel|ইস্পাত;stick|লাঠি;stone|পাথর;storm|ঝড়;story|গল্প;stove|চুলা;straw|খড়;sugar|চিনি;sunny|রোদেলা;sweet|মিষ্টি;swing|দোলনা;sword|তলোয়ার;table|টেবিল;taste|স্বাদ;tasty|সুস্বাদু;teach|শেখানো;teeth|দাঁত (বহুবচন);thank|ধন্যবাদ দেওয়া;thick|পুরু;thing|জিনিস;think|চিন্তা করা;three|তিন;throw|ছুড়ে মারা;thumb|বুড়ো আঙুল;tiger|বাঘ;title|শিরোনাম;toast|টোস্ট;today|আজ;tooth|দাঁত;topic|বিষয়;total|মোট;touch|স্পর্শ;towel|তোয়ালে;tower|মিনার / টাওয়ার;track|পথ / ট্র্যাক;trade|ব্যবসা;train|ট্রেন;treat|আপ্যায়ন;trend|প্রবণতা;truck|ট্রাক;trust|বিশ্বাস;truth|সত্য;tulip|টিউলিপ ফুল;uncle|চাচা / মামা;under|নিচে;union|সংঘ / মিলন;unity|ঐক্য;until|পর্যন্ত;upper|ওপরের;usual|স্বাভাবিক;value|মূল্য;video|ভিডিও;visit|বেড়াতে যাওয়া;vivid|উজ্জ্বল / স্পষ্ট;voice|কণ্ঠস্বর;wagon|ঘোড়ার গাড়ি;water|পানি;whale|তিমি;wheat|গম;wheel|চাকা;white|সাদা;whole|সম্পূর্ণ;windy|বাতাসময়;woman|নারী;world|বিশ্ব;worry|দুশ্চিন্তা;worth|মূল্য / যোগ্য;wrist|কবজি;write|লেখা;wrong|ভুল;yacht|প্রমোদতরী;yield|ফলন;young|তরুণ;youth|যৌবন;zebra|জেব্রা'.split(';').map((p) => { const [w, bn] = p.split('|'); return { w, bn }; });
+  const VALID = new Set('aback abase abate abbey abbot abhor abide abode abort about above abuse abyss aches acorn acres acrid acted actor acute adage adapt added adept admin admit adobe adopt adore adorn adult affix afire afoot afoul after again agape agate agent agile aging aglow agony agree ahead aided aider aimed aisle alarm album alert algae alibi alien align alike alive allay alley allot allow alloy aloft alone along aloof aloud alpha altar alter amass amaze amber amble amend amiss amity among ample amply amuse angel anger angle angry angst anime ankle annex annoy annul anode antic anvil aorta apart aphid aping apple apply apron aptly arbor ardor areas arena argue arise armor aroma arose array arrow arson artsy ascot ashen ashes aside asked askew assay asset atoll atone attic audio audit augur avail avert avian avoid await awake award aware awash awful awoke axial axiom azure backs badge badly bagel baggy baked baker balls balmy banal bands banjo banks barge barns baron basal based bases basic basil basin basis baste batch bathe baths baton batty bayou beach beady beams beans beard bears beast beats beech beefy beeps befit began beget begin begun beige being belch belie belle bells belly below belts bench bends beret berry berth beset bevel bezel bible bicep biddy bikes bilge bills billy binge bingo biome birch birds birth bison bites bitty black blade blame bland blank blare blast blaze bleak bleat bleed bleep blend bless blimp blind blink bliss blitz bloat block bloke blond blood bloom blown blows bluer blues bluff blunt blurb blurt blush board boast boats bobby bones boney bongo bonus books boost booth boots borax borne bosom bossy botch bough bound bowel bowls boxed boxer boxes brace braid brain brake brand brash brass brave bravo brawl brawn bread break breed briar bribe brick bride brief brine bring brink briny brisk broad broil broke brood brook broom broth brown brunt brush brute buddy budge buggy bugle build built bulbs bulge bulky bully bumps bumpy bunch bunny burly burnt burst bushy butte buyer bylaw cabal cabby cabin cable cacao cache cacti caddy cadet cagey cairn cakes calls camel cameo camps canal candy canny canoe canon caper carat cards cared cares cargo carol carry carts carve cases caste casts catch cater catty caulk cause cavil cease cedar cello cells chafe chaff chain chair chalk champ chant chaos chard charm chart chase chasm cheap cheat check cheek cheer chess chest chewy chick chide chief child chili chill chime china chips chirp chock choir choke chops chord chore chose chuck chump chunk churn chute cider cigar cinch circa cited cites civic civil clack claim clamp clang clank clash clasp class clean clear cleat cleft clerk click cliff climb cling clink cloak clock clone close cloth cloud clout clove clown clubs cluck clued clues clump clung coach coast coats cobra cocoa codes coins colon color comet comfy comic comma conch condo cones conic cooks copse coral cords corer cores corny costs couch cough could count coupe court coven cover covet covey cower coyly crabs crack craft cramp crane crank crash crass crate crave crawl craze crazy creak cream credo creed creek creep creme crepe crept cress crest crews crick cried crier crime crimp crisp croak crock crone crony crook crops cross croup crowd crown crude cruel crumb crump crush crust crypt cubes cubic cumin curio curly curry curse curve curvy cutie cyber cycle cynic daddy daily dairy daisy dally dance dandy dated dates datum daunt deals dealt death debar debit debug debut decal decay decks decor decoy decry deeds defer deign deity delay delta delve demon demur denim dense depot depth derby desks deter detox deuce devil diary dicey diets digit dilly dimly diner dingo dingy diode dirge dirty disco disks ditch ditto ditty diver dizzy docks dodge dodgy dogma doing dolls dolly donor donut doors dopey doubt dough dowdy dowel downy dowry dozen draft drain drake drama drank drape drawl drawn dread dream dress dried drier drift drill drink drive droll drone drool droop drops dross drove drown druid drums dryer dryly duchy ducks duets dully dummy dumpy dunce dunes dusky dusty duvet dwarf dwell dwelt dying eager eagle early earns earth eased easel eaten eater ebony edges edict edify eerie egret eight eject eking elate elbow elder elect elegy elfin elide elite elope elude email embed ember emcee empty enact ended endow enemy enjoy ennui ensue enter entry envoy epoch epoxy equal equip erase erect erode error erupt essay ester ether ethic ethos etude evade event every evict evoke exact exalt excel exert exile exist expel extol extra exult fable faces facet facts fails faint fairs fairy faith falls false fancy farce farms fatal fatty fault fauna favor fears feast feeds feels feign fella felon femur fence feral ferry fetch fetid fever fewer fiber fibre ficus field fiend fiery fifth fifty fight filer filet fills filly films filmy filth final finch finds finer fines fires firms first fishy fives fixed fixer fizzy fjord flack flags flail flair flake flaky flame flank flare flash flask flaws fleck fleet flesh flick flier flies fling flint flirt float flock flood floor flora floss flour flout flown fluff fluid fluke flume flung flunk flush flute flyer foamy focal focus foggy foist folio folly foods fools foray force forge forgo forms forte forth forts forty forum found fours foyer frail frame frank fraud freak freed freer fresh friar fried frill frisk frock frogs frond front frost froth frown froze fruit fudge fuels fugue fully fungi funky funny furor furry fussy fuzzy gaffe gaily gains gamer games gamma gamut gassy gates gaudy gauge gaunt gauze gavel gawky gazer gears gecko geeky geese genie genre ghost ghoul giant giddy gifts girls girth given giver gives glade gland glare glass glaze gleam glean glide glint gloat globe gloom glory gloss glove glyph gnash gnome goals goats godly going golem golly goner gooey goofy goose gorge gouge gourd grace grade graft grail grain grand grant grape graph grasp grass grate grave gravy graze great greed green greet grief grill grime grimy grind gripe groan groom gross group grout grove growl grown grows gruel gruff grunt guard guava guess guest guide guild guile guilt guise gulch gulls gully gumbo gummy guppy gusto gusty habit hairs hairy halls halve hands handy hangs happy hardy harms harpy harry harsh haste hasty hatch hater hates haunt haven havoc hazel heads heady heals heard hears heart heath heats heave heavy hedge hefty heist helix hello helps hence herbs herds heron hides hills hilly hinge hints hippo hippy hired hitch hoard hobby hoist holds holes holly homer homes honey honor hooks hoped hopes horde horns horse hosts hotel hotly hound hours house hovel hover howdy human humid humor humph humus hunch hunts hurry husky hutch hydro hyena hyper icily icing icons ideal ideas idiom idiot idler idyll igloo image imbue impel imply inane inbox incur index inept inert infer ingot inlay inlet inner input inter intro ionic irate irony islet issue itchy items ivory jaunt jazzy jeans jelly jerky jetty jewel jiffy joint joist joked joker jokes jolly joust judge juice juicy jumbo jumps jumpy junta juror kappa karma kayak kebab keeps khaki kicks kings kiosk kites kitty knack knave knead kneed kneel knees knelt knife knock knoll knots known koala krill label labor laden ladle lakes lamps lance lands lanes lanky lapel lapse large larva lasso latch later lathe latte laugh layer leach leads leafy leaks leaky leans leant leapt learn lease leash least leave ledge leech leery lefty legal leggy lemon lemur lends leper level lever libel liege lifts light liked liken likes lilac limbo limbs limit linen liner lines lingo links lions lipid lists lithe lived liver lives livid llama loads loamy loans loath lobby local locks locus lodge lofty logic login looks loops loopy loose lords lorry loser loses lotus louse lousy loved lover loves lower lowly loyal lucid lucky lumen lumpy lunar lunch lunge lungs lurch lurid lying lyric macaw macho macro madam madly magic magma maids mails maize major maker makes males malls mambo manes manga mange mango mangy mania manic manly manor maple march marry marsh masks mason masse match mates matey mauve maxim maybe mayor meals mealy means meant meats meaty mecca medal media medic meets melee melon melts menus mercy merge merit merry metal meter metro micro midge midst might milky mills mimic mince minds miner mines minim minor minty minus mirth miser mists mixed mocha modal model modem mogul moist molar moldy moles money month moody moons moose moral morph mossy motel motif motor motto moult mound mount mourn mouse mousy mouth moved mover moves movie mower mucky mucus muddy mulch mummy munch mural murky mushy music musky musty myrrh nadir naive named names nanny nasal nasty natal naval navel necks needs needy neigh nerdy nerve nests never newer newly nicer niche niece night ninja ninny ninth noble nobly noise noisy nomad noose north nosey notch notes nouns novel nudge nurse nutty nylon oaken obese occur ocean octal octet odder oddly offal offer often olden older olive ombre omega onion onset opens opera opine opium optic orbit order organ other otter ought ounce outdo outer outgo ovate overt owing owned owner oxide ozone packs paddy pagan pages pains paint pairs paler palms palsy panda panel panic pansy pants papal paper parer parka parks parry parse parts party pasta paste pasty patch paths patio patsy patty pause paved payee payer peace peach peaks pearl pears pecan pedal peers penal pence penne penny perch peril perky pesky pesto petal petty phase phone phony photo piano picky piece piety piggy pills pilot pinch pines piney pinky pinto piper pipes pique pitch pithy pivot pixel pixie pizza place plaid plain plait plane plank plans plant plate plays plaza plead pleat plied plier plots pluck plugs plumb plume plump plunk plush poems poesy poets point poise poked poker polar poles polka polyp pooch pools poppy porch poser posit posse pouch pound pours pouty power prank prawn preen press price pride pried prime primo print prior prism privy prize probe prone prong proof prose proud prove prowl proxy prude prune psalm pudgy puffy pulls pulpy pulse pumps punch pupil puppy puree purer purge purse pushy putty quack quail quake qualm quark quart quash quasi queen quell query quest queue quick quiet quill quilt quirk quite quota quote quoth rabbi rabid raced racer radar radii radio rails rains rainy raise rajah rally ramen ranch range ranks rapid rarer raspy rated rates ratio ratty raven rayon razor reach react reads ready realm rearm rebar rebel rebus rebut recap recur recut reedy refer refit regal rehab reign relax relay relic remit renal renew repay repel reply rerun reset resin rests retch retro retry reuse revel revue rhino rhyme rider rides ridge rifle right rigid rigor rings rinse ripen riper risen riser rises risky rival river rivet roach roads roars roast robin robot rocks rocky rodeo rogue roles rolls roofs rooms roomy roost roots ropes roses rotor rouge rough round rouse route rover rowdy rower royal ruddy ruder rugby ruled ruler rules rumba rumor rupee rural rusty sadly safer sails saint salad sales sally salon salsa salts salty salve salvo sands sandy saner sappy sassy satin sauce saucy sauna saute saved saves savor savoy savvy scald scale scalp scaly scamp scant scare scarf scary scene scent scion scoff scold scone scoop scope score scorn scour scout scowl scram scrap scree screw scrub scrum scuba seals seats sedan seeds seedy seeks seems segue seize sells sends sense sepia serif serum serve setup seven sever sewer shack shade shady shaft shake shaky shale shall shame shank shape shard share shark sharp shave shawl shear sheen sheep sheer sheet sheik shelf shell shied shift shine shiny shire shirk shirt shoal shock shoes shone shook shoot shops shore shorn short shout shove shown shows showy shrew shrub shrug shuck shunt shush shyly sides siege sieve sight sigma signs silky silly since sinew singe sings sinks siren sites sixth sixty sizes skate skier skies skiff skill skimp skirt skulk skull skunk slack slain slang slant slash slate sleek sleep sleet slept slice slick slide slime slimy sling slink sloop slope slosh sloth slots slump slung slunk slurp slush slyly smack small smart smash smear smell smelt smile smirk smite smith smock smoke smoky smote snack snail snake snaky snare snarl sneak sneer snide sniff snipe snoop snore snort snout snows snowy snuck snuff soapy sober socks soggy solar solid solve sonar songs sonic sooth sooty sorry sorts souls sound soups south sower space spade spare spark spasm spawn speak spear speck speed spell spelt spend spent spice spicy spied spiel spike spiky spill spilt spine spiny spire spite splat split spoil spoke spoof spook spool spoon spore sport spots spout spray spree sprig spunk spurn spurt squad squat squib stack staff stage staid stain stair stake stale stalk stall stamp stand stank stare stark stars start stash state stave stays stead steak steal steam steed steel steep steer stein steps stern stick stiff still stilt sting stink stint stock stoic stoke stole stomp stone stony stood stool stoop stops store stork storm story stout stove strap straw stray strip strut stuck study stuff stump stung stunk stunt style suave sugar suing suite suits sulky sully sumac sunny super surer surge surly sushi swami swamp swarm swash swath swear sweat sweep sweet swell swept swift swill swims swine swing swirl swish swoon swoop sword swore sworn swung synod syrup tabby table taboo tacit tacky taffy tails taint taken taker takes tales talks tally talon tamer tango tangy tanks taped taper tapes tapir tardy tarot tasks taste tasty tatty taunt tawny teach teams tears teary tease teddy teeth tells tempo tenet tenor tense tenth tents tepee tepid terms terra terse tests testy texts thank theft their theme there these theta thick thief thigh thing think third thorn those three threw throb throw thrum thumb thump thyme tiara tibia tidal tiger tight tilde tiles timed timer times timid tires titan tithe title toast today toddy token tonal tonic tools tooth topaz topic torch torso torus total totem touch tough tours towel tower towns toxic toxin trace track tract trade trail train trait tramp trash trawl tread treat trees trend triad trial tribe trice trick tried tripe trips trite troll troop trope trout trove truce truck truer truly trump trunk truss trust truth tubal tuber tubes tulip tulle tumor tuned tunes tunic turbo turns tutor twang tweak tweed tweet twice twine twins twirl twist twixt tying typed types udder ulcer ultra umbra uncle uncut under undid undue unfed unfit unify union unite units unity unlit unmet unset untie until unzip upper upset urban usage users usher using usual usurp utile utter vague valet valid valor value valve vapid vapor vases vault vaunt vegan venom venue verge verse verso verve vicar video views vigil vigor villa vinyl viola viper viral virus visit visor vista vital vivid vixen vocal vogue voice voila voted voter votes vouch vowed vowel vying wacky wafer wager wagon waist waits waive walks walls waltz wants wards warms warty waste watch water waved waver waxen wears weary weave wedge weedy weeks weigh weird wells whack whale wharf wheat wheel whelp where which whiff while whine whiny whirl whisk white whole whoop whose widen wider widow width wield wimpy wince winch windy wines wings wiped wired wires wiser wispy witch witty woken woman women woods woody wooer wooly woozy words wordy works world worry worse worst worth would wound woven wrack wrath wreak wreck wrest wring wrist write wrong wrote wrung wryly yacht yards yearn years yeast yield young youth yummy zebra zesty zonal zones'.split(' '));
+  ANSWERS.forEach((a) => VALID.add(a.w));
+
+  const ROWS = 6, COLS = 5, FLIP = 300; // ms between tile flips
+  const $ = (id) => document.getElementById(id);
+  const boardEl = $('board'), kbEl = $('kb'), info = $('info'), hintBtn = $('hint'), hintLine = $('hintline'), card = $('card'), toastEl = $('toast'), stage = $('stage'), bw = $('bw');
+  let tiles = [], rowsEl = [], keys = {};
+  let runId = 0, bag = [], target, row, col, guesses, keyState, locked, solved, triesSum, hinted, hintsUsed, lastWord;
+
+  /* ---------- Wordle colouring (two passes so repeated letters are marked like the real game) ---------- */
+  function judge(guess, answer) {
+    const res = Array(COLS).fill('absent'), left = {};
+    for (let i = 0; i < COLS; i++) {
+      if (guess[i] === answer[i]) res[i] = 'correct';
+      else left[answer[i]] = (left[answer[i]] || 0) + 1;
+    }
+    for (let i = 0; i < COLS; i++) {
+      if (res[i] === 'correct') continue;
+      if (left[guess[i]] > 0) { res[i] = 'present'; left[guess[i]]--; }
+    }
+    return res;
+  }
+  const RANK = { absent: 1, present: 2, correct: 3 };
+
+  /* ---------- Build board + keyboard ---------- */
+  function buildBoard() {
+    boardEl.innerHTML = ''; tiles = []; rowsEl = [];
+    for (let r = 0; r < ROWS; r++) {
+      const re = document.createElement('div'); re.className = 'row';
+      const rt = [];
+      for (let c = 0; c < COLS; c++) { const t = document.createElement('div'); t.className = 'tile'; re.appendChild(t); rt.push(t); }
+      boardEl.appendChild(re); rowsEl.push(re); tiles.push(rt);
+    }
+  }
+  function buildKeys() {
+    const rows = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
+    kbEl.innerHTML = ''; keys = {};
+    rows.forEach((r, i) => {
+      const re = document.createElement('div'); re.className = 'kr';
+      if (i === 1) re.appendChild(Object.assign(document.createElement('div'), { className: 'sp' }));
+      for (const ch of r) {
+        const b = document.createElement('button'); b.className = 'key';
+        if (ch === '+') { b.classList.add('wide'); b.textContent = L('Enter'); b.dataset.k = 'Enter'; }
+        else if (ch === '-') { b.classList.add('wide'); b.textContent = '⌫'; b.dataset.k = 'Backspace'; b.setAttribute('aria-label', 'Backspace'); }
+        else { b.textContent = ch; b.dataset.k = ch; keys[ch] = b; }
+        re.appendChild(b);
+      }
+      if (i === 1) re.appendChild(Object.assign(document.createElement('div'), { className: 'sp' }));
+      kbEl.appendChild(re);
+    });
+  }
+  kbEl.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.key'); if (!b) return;
+    e.preventDefault(); press(b.dataset.k);
+  });
+
+  /* Size the tiles to whatever space is left above the keyboard */
+  function layout() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const kh = Math.max(42, Math.min(58, h * 0.075));
+    kbEl.style.setProperty('--kh', kh + 'px');
+    requestAnimationFrame(() => {
+      const r = bw.getBoundingClientRect();
+      const g = Math.max(4, Math.min(7, r.width * 0.015));
+      const t = Math.floor(Math.max(30, Math.min(68, (Math.min(w, 520) - 40 - g * 4) / 5, (r.height - 8 - g * 5) / 6)));
+      stage.style.setProperty('--t', t + 'px'); stage.style.setProperty('--g', g + 'px');
+    });
+  }
+  new ResizeObserver(layout).observe(stage);
+
+  /* ---------- Feedback ---------- */
+  let toastT;
+  function toast(msg, ms = 1200) {
+    toastEl.textContent = msg; toastEl.classList.remove('hide');
+    clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.add('hide'), ms);
+  }
+  function stagePos(el) {
+    const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top };
+  }
+  function speak(text) {
+    if (!('speechSynthesis' in window) || Arcade.store.get('arcade.muted', false)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85;
+      const v = speechSynthesis.getVoices().find((x) => /^en(-|_)(US|GB)/i.test(x.lang)); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch { /* no voice */ }
+  }
+
+  /* ---------- Game flow ---------- */
+  function pickWord() {
+    if (!bag.length) {
+      bag = ANSWERS.slice();
+      for (let i = bag.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    }
+    return bag.pop();
+  }
+  function newWord() {
+    card.classList.add('hidden'); card.innerHTML = '';
+    target = pickWord();
+    row = 0; col = 0; guesses = Array.from({ length: ROWS }, () => ''); keyState = {}; locked = false; hinted = false;
+    buildBoard();
+    Object.values(keys).forEach((k) => k.classList.remove('correct', 'present', 'absent'));
+    hintLine.textContent = '';
+    hintBtn.disabled = false;
+    updateBar();
+    layout();
+  }
+  function updateBar() {
+    info.innerHTML = `${L('Word')} <b>${solved + 1}</b> · 🔥 ${L('Streak')} <b>${solved}</b>`;
+    hintBtn.textContent = '💡 ' + L('Hint');
+    Arcade.setStat('w', 'Words', String(solved));
+  }
+
+  function press(k) {
+    if (!Arcade.playing || locked || !target || !card.classList.contains('hidden')) return;
+    if (k === 'Enter') return submit();
+    if (k === 'Backspace') {
+      if (col > 0) { col--; guesses[row] = guesses[row].slice(0, col); const t = tiles[row][col]; t.textContent = ''; t.classList.remove('filled'); Arcade.sfx('move'); }
+      return;
+    }
+    if (!/^[a-z]$/.test(k) || col >= COLS) return;
+    const t = tiles[row][col];
+    t.textContent = k; t.classList.remove('filled'); void t.offsetWidth; t.classList.add('filled');
+    guesses[row] += k; col++;
+    Arcade.sfx('click');
+  }
+
+  function shakeRow(msg) {
+    const re = rowsEl[row]; re.classList.remove('shake'); void re.offsetWidth; re.classList.add('shake');
+    toast(msg); Arcade.sfx('bad'); Arcade.vibrate(40);
+  }
+
+  function submit() {
+    const g = guesses[row];
+    if (g.length < COLS) return shakeRow(L('Not enough letters'));
+    if (!VALID.has(g)) return shakeRow(L('Not in word list'));
+    locked = true;
+    const res = judge(g, target.w), rTiles = tiles[row], thisRow = row, id = runId;
+    rTiles.forEach((t, i) => {
+      setTimeout(() => {
+        t.classList.remove('filled'); t.classList.add('flip');
+        setTimeout(() => { t.classList.add(res[i]); Arcade.sfx(res[i] === 'correct' ? 'pop' : res[i] === 'present' ? 'move' : 'drop', i); }, 250);
+      }, i * FLIP);
+    });
+    setTimeout(() => {
+      if (id !== runId || !target || thisRow !== row) return; // a restart happened mid-animation
+      for (let i = 0; i < COLS; i++) {
+        const ch = g[i], s = res[i];
+        if (!keyState[ch] || RANK[s] > RANK[keyState[ch]]) {
+          keyState[ch] = s;
+          keys[ch].classList.remove('correct', 'present', 'absent'); keys[ch].classList.add(s);
+        }
+      }
+      if (g === target.w) return win(thisRow + 1);
+      if (row === ROWS - 1) return lose();
+      row++; col = 0; locked = false;
+    }, (COLS - 1) * FLIP + 560);
+  }
+
+  function win(tries) {
+    const base = (7 - tries) * 100;
+    const pts = hinted ? Math.floor(base / 2) : base;
+    const bonus = Math.min(solved, 10) * 50;
+    solved++; triesSum += tries; lastWord = target.w;
+    const total = pts + bonus;
+    Arcade.addScore(total);
+    const praise = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'][tries - 1];
+    toast(L(praise), 1400);
+    tiles[tries - 1].forEach((t, i) => setTimeout(() => { t.classList.remove('flip'); t.classList.add('win'); }, i * 90));
+    const p = stagePos(rowsEl[tries - 1]);
+    Arcade.floatText(p.x, p.y, '+' + total, '#fde68a');
+    Arcade.sfx('level'); Arcade.vibrate(30);
+    if (tries <= 2) Arcade.confetti(60);
+    updateBar();
+    const id = runId; setTimeout(() => { if (id === runId) showCard(true, tries, pts, bonus); }, 1100);
+  }
+
+  function lose() {
+    lastWord = target.w;
+    toast(L('Out of tries'), 1400);
+    Arcade.sfx('hit'); Arcade.vibrate(80);
+    const id = runId; setTimeout(() => { if (id === runId) showCard(false); }, 900);
+  }
+
+  function showCard(ok, tries, pts, bonus) {
+    if (!Arcade.playing && Arcade.state !== 'paused') return;
+    const w = target.w;
+    const letters = [...w].map((ch, i) => `<span style="animation:pop .3s ${i * 0.06}s both">${ch}</span>`).join('');
+    card.innerHTML = `<div class="cardin ${ok ? '' : 'miss'}">
+      <div class="hd">${ok ? (tries === 1 ? L('Solved in 1 try!') : L('Solved in {n} tries!').replace('{n}', tries)) : L('The word was')}</div>
+      <div class="big">${letters}</div>
+      <div class="lbl">${L('Bangla meaning')}</div>
+      <div class="mean bn">${target.bn}</div>
+      ${ok ? `<div class="pts"><span>${L(hinted ? 'Hint used (half)' : 'Points')}</span><b>+${pts}</b><span>${L('Streak bonus')}</span><b>+${bonus}</b><span class="tot">${L('Total')}</span><b class="tot">+${pts + bonus}</b></div>` : ''}
+      <div class="acts"><button class="btn" data-say>🔊 ${L('Listen')}</button><button class="btn btn-primary" data-next>${ok ? L('Next word') + ' ▶' : L('See score')}</button></div>
+    </div>`;
+    card.classList.remove('hidden');
+    card.querySelector('[data-say]').onclick = () => speak(w);
+    card.querySelector('[data-next]').onclick = () => { Arcade.sfx('click'); ok ? newWord() : finish(); };
+    speak(w);
+  }
+
+  function finish() {
+    card.classList.add('hidden');
+    target = null;
+    Arcade.gameOver(Arcade.score, {
+      title: 'Missed the word',
+      stats: [['Words', solved], ['Avg tries', solved ? (triesSum / solved).toFixed(1) : '–'], ['Hints', hintsUsed]],
+      meta: { words: solved, tries: triesSum, hints: hintsUsed, last: lastWord },
+    });
+  }
+
+  hintBtn.addEventListener('click', () => {
+    if (!Arcade.playing || hinted || !target || !card.classList.contains('hidden')) return;
+    hinted = true; hintsUsed++; hintBtn.disabled = true;
+    hintLine.textContent = '💡 ' + L('Meaning:') + ' ' + target.bn;
+    Arcade.sfx('swap');
+  });
+
+  /* Physical keyboard. Captured first so typing "p" doesn't trigger the SDK's pause shortcut. */
+  window.addEventListener('keydown', (e) => {
+    if (!Arcade.playing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!card.classList.contains('hidden')) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); const b = card.querySelector('[data-next]'); if (b) b.click(); }
+      else if (e.key.length === 1 && /[a-z]/i.test(e.key)) e.stopPropagation();
+      return;
+    }
+    const k = e.key === 'Enter' || e.key === 'Backspace' ? e.key : e.key.length === 1 ? e.key.toLowerCase() : null;
+    if (!k || (k.length === 1 && !/[a-z]/.test(k))) return;
+    e.preventDefault(); e.stopPropagation();
+    if (keys[k]) { keys[k].classList.add('down'); setTimeout(() => keys[k].classList.remove('down'), 90); }
+    press(k);
+  }, true);
+
+  buildKeys(); buildBoard();
+  Arcade.init({
+    id: 'word-guess',
+    subtitle: 'Guess the 5-letter word in 6 tries. Learn its Bangla meaning.',
+    howTo: [
+      'Type a <b>5-letter</b> English word and press <b>Enter</b>.',
+      '<b>Green</b> = right letter, right spot. <b>Yellow</b> = in the word, wrong spot. <b>Grey</b> = not in the word.',
+      'Fewer tries = more points. Words in a row add a <b>streak</b> bonus.',
+      'Miss a word and the run ends. 💡 <b>Hint</b> shows the Bangla meaning for half points.',
+    ],
+    onStart() { runId++; bag = []; solved = 0; triesSum = 0; hintsUsed = 0; lastWord = ''; newWord(); },
+  });
+  // keyboard label follows the language the SDK picked
+  hintBtn.textContent = '💡 ' + L('Hint'); info.innerHTML = '&nbsp;';
+  layout();
+})();
+</script>
+</body>
+</html>

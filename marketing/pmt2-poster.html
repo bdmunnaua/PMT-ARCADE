@@ -1,0 +1,74 @@
+﻿<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>PMT Arcade 2.0 poster</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: "Nirmala UI", "Segoe UI", Arial, sans-serif;
+    color: #fff;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(139,92,246,.55), transparent 55%),
+      radial-gradient(ellipse at 90% 60%, rgba(16,185,129,.35), transparent 55%),
+      linear-gradient(160deg, #0b1020 0%, #1e1b4b 50%, #052e2b 100%);
+  }
+  .head { position: absolute; top: 48px; left: 60px; right: 60px; display: flex; align-items: center; gap: 22px; }
+  .head img { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .brand { font: 900 66px/1 "Arial Black", Arial, sans-serif; letter-spacing: -1px; }
+  .ver { display: inline-block; margin-left: 10px; padding: 4px 16px; border-radius: 99px; background: linear-gradient(135deg, #f59e0b, #ef4444); font: 900 40px/1.1 "Arial Black", Arial, sans-serif; vertical-align: 8px; }
+  .tag { margin-top: 10px; font-size: 30px; font-weight: 700; color: #c7d2fe; }
+
+  .title { position: absolute; top: 190px; left: 60px; right: 60px; font-size: 50px; font-weight: 800; line-height: 1.25; }
+  .title b { color: #fbbf24; }
+
+  /* two phones with real screens */
+  .phone { position: absolute; width: 330px; height: 714px; border-radius: 46px; padding: 12px; background: #111827; box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 0 0 3px #374151; }
+  .phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 36px; }
+  .phone .cap { position: absolute; left: 50%; bottom: -54px; transform: translateX(-50%); white-space: nowrap; font-size: 30px; font-weight: 800; padding: 6px 22px; border-radius: 99px; background: rgba(0,0,0,.55); border: 2px solid rgba(255,255,255,.18); }
+  .p1 { top: 330px; left: 90px; transform: rotate(-6deg); }
+  .p2 { top: 330px; right: 90px; transform: rotate(6deg); }
+  .new { position: absolute; top: -18px; right: -16px; padding: 8px 18px; border-radius: 99px; background: #ef4444; font: 900 26px/1 Arial, sans-serif; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+
+  /* game tiles */
+  .games { position: absolute; left: 60px; right: 60px; top: 1120px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .g { border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.14); }
+  .g img { display: block; width: 100%; height: 76px; object-fit: cover; }
+  .g div { padding: 4px 2px 6px; font-size: 19px; font-weight: 800; text-align: center; }
+
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 100px; display: flex; align-items: center; justify-content: space-between; padding: 0 60px; background: rgba(0,0,0,.45); border-top: 2px solid rgba(255,255,255,.12); }
+  .url { font: 900 46px/1 "Arial Black", Arial, sans-serif; color: #fbbf24; }
+  .feats { text-align: right; font-size: 22px; font-weight: 700; color: #e0e7ff; line-height: 1.35; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <img src="../apps/web/public/token/pmt-logo-256.png" alt="">
+    <div>
+      <div class="brand">PMT Arcade <span class="ver">2.0</span></div>
+      <div class="tag">নতুন করে বানানো · পুরোটা বাংলায় · বাংলাদেশি নিয়মে</div>
+    </div>
+  </div>
+
+  <div class="title">কল ব্রিজ, ২৯, <b>হাজারী</b>, ক্যারম, লুডু —<br>বন্ধুদের সাথে, অনলাইনে, ভয়েস চ্যাটসহ</div>
+
+  <div class="phone p1"><img src="shots/29.jpg" alt=""><div class="cap">টুয়েন্টি নাইন (২৯)</div></div>
+  <div class="phone p2"><img src="shots/hazari.jpg" alt=""><span class="new">নতুন!</span><div class="cap">হাজারী</div></div>
+
+  <div class="games">
+    <div class="g"><img src="../apps/web/public/games/call-bridge.svg" alt=""><div>কল ব্রিজ</div></div>
+    <div class="g"><img src="../apps/web/public/games/twenty-nine.svg" alt=""><div>২৯</div></div>
+    <div class="g"><img src="../apps/web/public/games/hazari.svg" alt=""><div>হাজারী</div></div>
+    <div class="g"><img src="../apps/web/public/games/carrom.svg" alt=""><div>ক্যারম</div></div>
+    <div class="g"><img src="../apps/web/public/games/ludo.svg" alt=""><div>লুডু</div></div>
+    <div class="g"><img src="../apps/web/public/games/chess.svg" alt=""><div>দাবা</div></div>
+  </div>
+
+  <div class="foot">
+    <div class="url">pmtarcade.com</div>
+    <div class="feats">📱 Android অ্যাপ: pmtarcade.com/download<br>🎮 আরও ১৬টা ফ্রি গেম · 🤖 বট দিয়েও খেলা যায়</div>
+  </div>
+</body>
+</html>

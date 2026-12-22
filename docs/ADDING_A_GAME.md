@@ -4,7 +4,7 @@ You replace a registry slot's name/description/thumbnail and plug in a module. *
 
 ## 0. Pick a slot and a module key
 
-Slots `game-01` … `game-06` hold the installed games (see [GAMES.md](GAMES.md)); `game-07` … `game-10` are free. Choose a module key, e.g. `chess-blitz`. Six complete examples live in `packages/games/src/` — copy the closest one.
+Slots `game-01` … `game-07` hold the installed games (see [GAMES.md](GAMES.md)); `game-08` … `game-10` are free. Choose a module key, e.g. `chess-blitz`. Six complete examples live in `packages/games/src/` — copy the closest one.
 
 ## 1. Server: implement `GameModule`
 

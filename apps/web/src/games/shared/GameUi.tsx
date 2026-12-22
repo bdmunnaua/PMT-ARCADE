@@ -5,6 +5,7 @@ import { label as cardLabel, isRed, rankOf, RANK_LABEL, SUIT_SYMBOL, suitOf, typ
 import type { MatchDto } from '@arena/shared';
 import { Volume2, VolumeX } from 'lucide-react';
 import { setMuted, useMuted } from './sound';
+import { t } from '../../lib/i18n';
 
 /** Players of a match in seat order — index i matches the game state's player i. */
 export function seatPlayers(match: MatchDto) {
@@ -32,8 +33,8 @@ export function PlayingCard({ card, size = 'md', onClick, playable, dim, classNa
         'playing-card relative flex shrink-0 flex-col justify-between rounded-[10px] p-1 font-extrabold transition-[translate,box-shadow,opacity] duration-150 select-none',
         dims,
         red ? 'text-[#d61f45]' : 'text-[#141824]',
-        playable && onClick ? 'cursor-pointer ring-2 ring-amber-300 hover:-translate-y-3 hover:shadow-[0_0_0_2px_#fcd34d,0_14px_22px_-6px_rgb(0_0_0/0.55)]' : '',
-        dim && 'opacity-55 saturate-50',
+        playable && onClick ? 'cursor-pointer -translate-y-2 ring-2 ring-amber-300 hover:-translate-y-3 hover:shadow-[0_0_0_2px_#fcd34d,0_14px_22px_-6px_rgb(0_0_0/0.55)]' : '',
+        dim && 'brightness-[0.72] saturate-[0.35]',
         className,
       )}
     >
@@ -80,22 +81,31 @@ export function TurnClock({ deadline, serverOffset, label }: { deadline: number 
 }
 
 /** A player badge: glossy avatar coin with the initial, name, number and a glowing ring on their turn. */
-export function SeatTag({ name, number, active, you, extra, tone }: { name: string; number: number; active?: boolean; you?: boolean; extra?: ReactNode; tone?: string }) {
+export type SeatStatus = 'offline' | 'auto' | 'left' | null | undefined;
+
+const STATUS_LABEL: Record<NonNullable<SeatStatus>, string> = { offline: 'offline', auto: 'auto-play', left: 'left' };
+
+export function SeatTag({ name, number, active, you, extra, tone, cards, status }: { name: string; number: number; active?: boolean; you?: boolean; extra?: ReactNode; tone?: string; cards?: number; status?: SeatStatus }) {
   return (
-    <div className={clsx('flex items-center gap-2 rounded-2xl py-1 pr-3 pl-1 text-xs shadow-[0_6px_14px_-4px_rgb(0_0_0/0.6)] transition', active ? 'bg-gradient-to-b from-brand-500 to-brand-700 text-white ring-4 ring-amber-300/70' : 'bg-gradient-to-b from-white to-ink-100 text-ink-800 dark:from-ink-700 dark:to-ink-800 dark:text-ink-100')}>
+    <div className={clsx(status && 'opacity-80', 'flex max-w-[9.5rem] items-center gap-1.5 rounded-2xl py-0.5 pr-2 pl-0.5 text-[10px] sm:max-w-none sm:gap-2 sm:py-1 sm:pr-3 sm:pl-1 sm:text-xs shadow-[0_6px_14px_-4px_rgb(0_0_0/0.6)] transition', active ? 'bg-gradient-to-b from-brand-500 to-brand-700 text-white ring-4 ring-amber-300/70' : 'bg-gradient-to-b from-white to-ink-100 text-ink-800 dark:from-ink-700 dark:to-ink-800 dark:text-ink-100')}>
       <span
-        className="grid size-8 shrink-0 place-items-center rounded-full text-sm font-black text-white shadow-[inset_-2px_-3px_5px_rgb(0_0_0/0.35),inset_2px_2px_3px_rgb(255_255_255/0.35)]"
+        className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-black text-white sm:size-8 sm:text-sm shadow-[inset_-2px_-3px_5px_rgb(0_0_0/0.35),inset_2px_2px_3px_rgb(255_255_255/0.35)]"
         style={{ background: tone ?? '#64748b' }}
       >
         {name.slice(0, 1).toUpperCase()}
       </span>
-      <span className="text-left leading-tight">
+      <span className="min-w-0 text-left leading-tight">
         <span className="flex items-center gap-1 font-bold">
-          {name}
+          <span className="truncate">{name}</span>
           {you && <span className="rounded bg-black/15 px-1 text-[9px] dark:bg-white/20">YOU</span>}
+          {cards !== undefined && <span className="flex shrink-0 items-center gap-0.5 rounded bg-black/15 px-1 text-[9px] sm:hidden dark:bg-white/20" title={`${cards} cards`}>
+              <span className="card-back inline-block h-2.5 w-[7px] rounded-[2px]" aria-hidden />
+              {cards}
+            </span>}
         </span>
-        <span className="block opacity-75">#{number}</span>
+        <span className="hidden opacity-75 sm:block">#{number}</span>
         {extra && <span className="block font-semibold">{extra}</span>}
+        {status && <span className="mt-0.5 inline-block rounded bg-rose-600 px-1 text-[9px] font-bold text-white uppercase">{t(STATUS_LABEL[status])}</span>}
       </span>
     </div>
   );
@@ -113,6 +123,41 @@ export function GameMessage({ children, tone = 'info' }: { children: ReactNode; 
       role="status"
     >
       {children}
+    </div>
+  );
+}
+
+/** Bots are shown with "(Bot)" in their display name. */
+export const isBotPlayer = (p: { displayName: string }) => p.displayName.includes('(Bot)');
+
+/**
+ * Seat status for the badges: left the game, on auto-play after missed turns, or offline
+ * (from the room's presence list; bots are never shown offline).
+ */
+export function seatStatuses(match: MatchDto, presence: { playerNumber: number; connected: boolean }[], opts: { autoPlay?: boolean[]; left?: boolean[] } = {}): SeatStatus[] {
+  return seatPlayers(match).map((p, i) => {
+    if (opts.left?.[i]) return 'left';
+    if (opts.autoPlay?.[i]) return 'auto';
+    if (!isBotPlayer(p) && presence.some((x) => x.playerNumber === p.playerNumber && !x.connected)) return 'offline';
+    return null;
+  });
+}
+
+/** Tap-a-number picker for bids and calls (as in the card apps), with a confirm button. */
+export function NumberPicker({ min, max, value, onChange, columns = 7 }: { min: number; max: number; value: number; onChange: (n: number) => void; columns?: number }) {
+  return (
+    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(columns, max - min + 1)}, minmax(0, 1fr))` }}>
+      {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onChange(n)}
+          className={clsx('h-9 rounded-lg text-sm font-black transition', n === value ? 'bg-amber-400 text-ink-950 ring-2 ring-white' : 'bg-white/10 text-white hover:bg-white/20')}
+          aria-pressed={n === value}
+        >
+          {n}
+        </button>
+      ))}
     </div>
   );
 }

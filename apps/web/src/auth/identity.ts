@@ -14,6 +14,7 @@
  */
 import { onAuthStateChanged, signOut as fbSignOut } from 'firebase/auth';
 import { firebaseAuth, firebaseConfigured } from '../lib/firebase';
+import { nativeSignOut } from '../lib/native';
 
 export interface IdentitySource {
   kind: string;
@@ -33,7 +34,10 @@ export function firebaseIdentitySource(): IdentitySource {
     kind: 'firebase',
     subscribe: (cb) => onAuthStateChanged(auth, (u) => cb(!!u)),
     getIdToken: async () => (auth.currentUser ? auth.currentUser.getIdToken() : null),
-    signOut: () => fbSignOut(auth),
+    signOut: async () => {
+      await nativeSignOut(); // the app: stop phone notifications while still signed in
+      await fbSignOut(auth);
+    },
   };
 }
 

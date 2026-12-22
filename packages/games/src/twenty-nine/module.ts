@@ -1,22 +1,25 @@
 import type { GameModule, MatchOutcome, ModuleResult, RoomContext } from '@arena/shared';
-import { sortHand, type Card } from '../common/cards';
+import { sortHand, suitOf, type Card, type Suit } from '../common/cards';
 import {
   autoBid,
   autoCard,
   autoTrump,
   canReveal,
   canShowPair,
+  canSingle,
   chooseTrump,
+  declareSingle,
   deal,
+  decideDouble,
   forfeitTeam,
   legalCards,
-  mustBid,
   newTwentyNine,
   placeBid,
   playCard,
   reveal,
   showPair,
   teamOf,
+  TN_MAX_HANDS,
   TN_RANKS,
   type TwentyNineState,
 } from './rules';
@@ -24,7 +27,10 @@ import {
 export const TN_TURN_MS = 20_000;
 export const TN_HAND_PAUSE_MS = 5_000;
 export const TN_MAX_TIMEOUTS = 3;
-const FAST_MS = 800;
+/** a player on auto-play (3 missed turns) is played after this, still time to take back control */
+export const TN_AUTO_TURN_MS = 6_000;
+/** double / redouble is a quick yes-or-no */
+export const TN_DOUBLE_MS = 10_000;
 
 /** a 🤖 bot acts after this pause, like a person would */
 export const TN_BOT_MS = 1_200;
@@ -45,22 +51,26 @@ function outcomeOf(s: TwentyNineState): MatchOutcome | undefined {
 function schedule(s: TwentyNineState & { bots?: boolean[] }, now: number, persist: { type: string; payload: unknown }[] = []): ModuleResult<TwentyNineRoomState> {
   let deadline: number | null = null;
   if (s.phase === 'HAND_END') deadline = now + TN_HAND_PAUSE_MS;
-  else if (s.phase !== 'OVER') deadline = now + (s.bots?.[s.turn] ? TN_BOT_MS : s.timeouts[s.turn]! >= TN_MAX_TIMEOUTS ? FAST_MS : TN_TURN_MS);
+  else if (s.phase !== 'OVER') deadline = now + (s.bots?.[s.turn] ? TN_BOT_MS : s.timeouts[s.turn]! >= TN_MAX_TIMEOUTS ? TN_AUTO_TURN_MS : s.phase === 'DOUBLE' ? TN_DOUBLE_MS : TN_TURN_MS);
   const out = [...persist];
   if (s.phase === 'OVER') out.push({ type: 'TWENTY_NINE_FINISHED', payload: { gameScore: s.gameScore, history: s.history } });
   return { state: { ...s, deadline }, timerAt: deadline, outcome: outcomeOf(s), persist: out };
 }
 
-function auto(s: TwentyNineState, ctx: RoomContext): TwentyNineState {
+function auto(s: TwentyNineState & { bots?: boolean[] }, ctx: RoomContext): TwentyNineState {
   switch (s.phase) {
     case 'HAND_END':
       return deal(s, ctx.random);
     case 'BIDDING':
-      return placeBid(s, s.turn, autoBid(s, s.turn));
+      return placeBid(s, s.turn, autoBid(s, s.turn, !!s.bots?.[s.turn]));
     case 'TRUMP':
       return chooseTrump(s, s.turn, autoTrump(s, s.turn));
+    case 'DOUBLE':
+      return decideDouble(s, s.turn, false);
     case 'PLAYING': {
-      const next = canShowPair(s, s.turn) ? showPair(s, s.turn) : s;
+      // bots and idle players ask for the trump when they cannot follow, and show a marriage
+      let next = canReveal(s, s.turn) ? reveal(s, s.turn) : s;
+      if (canShowPair(next, next.turn)) next = showPair(next, next.turn);
       return playCard(next, next.turn, autoCard(next, next.turn));
     }
     default:
@@ -70,7 +80,7 @@ function auto(s: TwentyNineState, ctx: RoomContext): TwentyNineState {
 
 export const twentyNineModule: GameModule<TwentyNineRoomState> = {
   moduleKey: 'twenty-nine',
-  version: '1.0.0',
+  version: '1.1.0',
   minPlayers: 4,
   maxPlayers: 4,
   disconnectPolicy: { reconnectWindowMs: 90_000, onTimeout: 'MODULE' },
@@ -81,11 +91,12 @@ export const twentyNineModule: GameModule<TwentyNineRoomState> = {
     return { ...newTwentyNine(seated.map((p) => p.userId)), deadline: null, ...(bots.some(Boolean) ? { bots } : {}) };
   },
   joinRoom: (state) => ({ state }),
-  startMatch: (state, ctx) => schedule(deal(state, ctx.random), ctx.now),
+  // a random first dealer (the deal then passes to the right each hand)
+  startMatch: (state, ctx) => schedule(deal({ ...state, dealer: Math.floor(ctx.random() * 4) }, ctx.random), ctx.now),
 
   handleMessage(state, userId, message, ctx) {
     const player = state.players.indexOf(userId);
-    const m = message as { action?: string; bid?: number | null; card?: Card } | null;
+    const m = message as { action?: string; bid?: number | null; card?: Card; suit?: Suit; seventh?: boolean; yes?: boolean } | null;
     try {
       let next: TwentyNineState;
       const persist: { type: string; payload: unknown }[] = [];
@@ -95,7 +106,12 @@ export const twentyNineModule: GameModule<TwentyNineRoomState> = {
           persist.push({ type: 'BID', payload: { player, bid: m.bid ?? null, hand: state.hand } });
           break;
         case 'trump':
-          next = chooseTrump(state, player, m.card as Card);
+          // a colour, or the 7th card; `card` is accepted from older clients and means its suit
+          next = chooseTrump(state, player, m.seventh ? 'SEVENTH' : (m.suit ?? (m.card ? (suitOf(m.card) as Suit) : (undefined as unknown as Suit))));
+          break;
+        case 'double':
+          next = decideDouble(state, player, m.yes === true);
+          if (m.yes) persist.push({ type: next.multiplier === 4 ? 'REDOUBLE' : 'DOUBLE', payload: { player, hand: state.hand } });
           break;
         case 'reveal':
           next = reveal(state, player);
@@ -108,6 +124,10 @@ export const twentyNineModule: GameModule<TwentyNineRoomState> = {
           return { state: { ...next, deadline: state.deadline }, persist };
         case 'play':
           next = playCard(state, player, m.card as Card);
+          break;
+        case 'single':
+          next = declareSingle(state, player);
+          persist.push({ type: 'SINGLE_HAND', payload: { player, hand: state.hand } });
           break;
         default:
           return { state, send: [{ userId, message: { error: 'Unknown action' } }] };
@@ -139,13 +159,20 @@ export const twentyNineModule: GameModule<TwentyNineRoomState> = {
   },
 
   handleDisconnect: (state) => ({ state }),
-  handleReconnect: (state) => ({ state }),
+  // coming back takes the seat off auto-play
+  handleReconnect(state, userId) {
+    const player = state.players.indexOf(userId);
+    if (player < 0 || !state.timeouts[player]) return { state };
+    return { state: { ...state, timeouts: state.timeouts.map((t, i) => (i === player ? 0 : t)) } };
+  },
   handleDraw: (state) => ({ state }),
   handleForfeit: (state, userId, ctx) => schedule(forfeitTeam(state, state.players.indexOf(userId)), ctx.now, [{ type: 'TEAM_FORFEIT', payload: { player: state.players.indexOf(userId) } }]),
 
   viewFor(state, userId) {
     const you = state.players.indexOf(userId);
-    const seesTrump = state.trumpRevealed || (you >= 0 && you === state.bidder);
+    // the 7th card stays unseen, even by the bidder, until the second four cards are dealt
+    const blindSeventh = state.seventh === true && (state.phase === 'TRUMP' || state.phase === 'DOUBLE');
+    const seesTrump = state.trumpRevealed || (you >= 0 && you === state.bidder && !blindSeventh);
     const yourTurn = you >= 0 && state.turn === you;
     return {
       you,
@@ -161,13 +188,22 @@ export const twentyNineModule: GameModule<TwentyNineRoomState> = {
       bidder: state.bidder,
       passed: state.passed,
       bidLog: state.bidLog,
-      mustBid: yourTurn && state.phase === 'BIDDING' ? mustBid(state, you) : false,
+
       trump: seesTrump ? state.trump : null,
       trumpChosen: state.trump !== null,
-      /** the face-down card itself — only the bidder sees it */
-      trumpCard: you >= 0 && you === state.bidder ? state.trumpCard : null,
+      /** the 7th card set aside face down — only the bidder sees it */
+      trumpCard: you >= 0 && you === state.bidder && !blindSeventh ? state.trumpCard : null,
       trumpFaceDown: state.trumpCard !== null,
+      seventh: state.seventh === true,
       trumpRevealed: state.trumpRevealed,
+      multiplier: state.multiplier ?? 1,
+      doubleStage: state.phase === 'DOUBLE' ? (state.doubleStage ?? null) : null,
+      voidReason: state.phase === 'HAND_END' ? (state.voidReason ?? null) : null,
+      single: state.single ?? null,
+      canSingle: canSingle(state, you),
+      revealedBy: state.revealedBy,
+      autoPlay: state.timeouts.map((t, i) => !state.bots?.[i] && t >= TN_MAX_TIMEOUTS),
+      maxHands: TN_MAX_HANDS,
       target: state.target,
       pairShown: state.pairShown,
       trick: state.trick,

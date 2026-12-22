@@ -2,6 +2,7 @@ import type { NotificationDto, NotificationType, Permission } from '@arena/share
 import { all, first, run, runBatch, type Stmt } from '../lib/db';
 import { ulid } from '../lib/ids';
 import type { RealtimePublisher } from '../realtime/publisher';
+import type { PushSender } from './push';
 
 export interface NotificationInput {
   type: NotificationType;
@@ -29,6 +30,8 @@ export class NotificationService {
     private readonly db: D1Database,
     private readonly publisher: RealtimePublisher,
     private readonly now: () => number,
+    /** also sends player notifications to their phones (Android app); runs after the response */
+    private readonly push?: { send: PushSender; defer: (p: Promise<unknown>) => void },
   ) {}
 
   private insertStmt(userId: string, audience: 'PLAYER' | 'ADMIN', n: NotificationInput): Stmt {
@@ -42,6 +45,7 @@ export class NotificationService {
     try {
       await this.insertStmt(userId, 'PLAYER', n).run();
       this.publisher.publish(`user:${userId}`, { type: 'notification', data: { audience: 'PLAYER', type: n.type } });
+      if (this.push) this.push.defer(this.push.send(userId, n));
     } catch (e) {
       console.warn('notifyPlayer failed', e instanceof Error ? e.message : e);
     }

@@ -10,6 +10,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
 } from 'firebase/auth';
@@ -18,6 +19,7 @@ import { Button, Input } from '../components/ui';
 import { firebaseAuth } from '../lib/firebase';
 import { getLang, t } from '../lib/i18n';
 import { inAppBrowser, openInChromeHref } from '../lib/invite';
+import { isNativeApp, nativeGoogleIdToken } from '../lib/native';
 
 function authError(e: unknown): string {
   const code = (e as { code?: string })?.code ?? '';
@@ -47,6 +49,16 @@ export function SignInCard() {
   const google = async () => {
     setError(null);
     const provider = new GoogleAuthProvider();
+    if (isNativeApp()) {
+      // the Android app: the phone's own Google account picker, then the same Firebase sign-in
+      try {
+        const idToken = await nativeGoogleIdToken();
+        if (idToken) await signInWithCredential(firebaseAuth(), GoogleAuthProvider.credential(idToken));
+      } catch (e) {
+        if (!/cancel/i.test(String((e as { message?: string })?.message))) setError(authError(e));
+      }
+      return;
+    }
     try {
       await signInWithPopup(firebaseAuth(), provider);
     } catch (e) {

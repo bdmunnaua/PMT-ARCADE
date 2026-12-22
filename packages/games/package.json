@@ -9,6 +9,7 @@
     "./views": "./src/views.ts",
     "./ludo": "./src/ludo/rules.ts",
     "./carrom": "./src/carrom/physics.ts",
+    "./hazari": "./src/hazari/rules.ts",
     "./cards": "./src/common/cards.ts"
   },
   "dependencies": {
