@@ -1,12 +1,14 @@
-import { Suspense } from 'react';
-import { NavLink, Outlet, Link } from 'react-router';
+import { Suspense, useEffect } from 'react';
+import { NavLink, Outlet, Link, useNavigate } from 'react-router';
 import { Bell, Gamepad2, LayoutDashboard, LifeBuoy, LogOut, Medal, ShieldCheck, Swords, Trophy, User, Wallet, Megaphone } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth, useMe } from '../auth/AuthProvider';
 import { ActiveMatchBar } from '../components/ActiveMatchBar';
 import { NotificationBell, ThemeToggle } from '../components/Common';
+import { InvitePopup } from '../components/FriendInvites';
 import { Notice, PageLoader } from '../components/ui';
 import { LangToggle, t } from '../lib/i18n';
+import { startAppShell, startPush } from '../lib/native';
 import { Logo } from './Logo';
 
 const NAV = [
@@ -26,6 +28,18 @@ const MOBILE = ['/', '/play', '/tournament', '/wallet', '/profile'];
 export function PlayerLayout() {
   const me = useMe();
   const { signOut, config } = useAuth();
+  const navigate = useNavigate();
+  // the Android app: phone notifications, back button, invite links (no-ops on the website)
+  useEffect(() => {
+    const stops: (() => void)[] = [];
+    let live = true;
+    const open = (path: string) => navigate(path);
+    void Promise.all([startAppShell(open), startPush(open)]).then((s) => (live ? stops.push(...s) : s.forEach((f) => f())));
+    return () => {
+      live = false;
+      stops.forEach((f) => f());
+    };
+  }, [me.id, navigate]);
   return (
     <div className="min-h-screen lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink-200/70 bg-white lg:flex dark:border-ink-800 dark:bg-ink-900">
@@ -63,7 +77,7 @@ export function PlayerLayout() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-ink-200/70 bg-white/80 px-4 backdrop-blur sm:px-6 dark:border-ink-800 dark:bg-ink-950/80">
+      <header className="app-header sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-ink-200/70 bg-white/80 px-4 backdrop-blur sm:px-6 dark:border-ink-800 dark:bg-ink-950/80">
         <div className="lg:hidden">
           <Logo name={config?.platformName} compact />
         </div>
@@ -98,12 +112,13 @@ export function PlayerLayout() {
           </div>
         )}
         <ActiveMatchBar />
+        <InvitePopup />
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-ink-800 dark:bg-ink-900/95" aria-label="Main">
+      <nav className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink-200 bg-white/95 pb-[var(--sab)] backdrop-blur lg:hidden dark:border-ink-800 dark:bg-ink-900/95" aria-label="Main">
         {NAV.filter((n) => MOBILE.includes(n.to)).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => clsx('flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium', isActive ? 'text-brand-600 dark:text-brand-300' : 'text-ink-500')}>
             <n.icon className="size-5" aria-hidden />

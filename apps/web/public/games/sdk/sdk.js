@@ -171,6 +171,8 @@
     "Tower fell!": "টাওয়ার পড়ে গেছে!",
     "Perfect": "নিখুঁত",
   };
+  // a game can bring its own Bangla (window.ARCADE_BN, set in a script before this file)
+  Object.assign(BN, window.ARCADE_BN || {});
 
   let opts = null, meta = null;
   let state = 'idle'; // idle | playing | paused | over

@@ -24,3 +24,10 @@ Thumbs.db
 # local only: database backups (player data) and personal notes — never commit
 backups/
 private/
+
+# Android signing keys and service-account keys: never commit
+*.jks
+*.keystore
+keystore.properties
+*firebase-adminsdk*.json
+*service-account*.json

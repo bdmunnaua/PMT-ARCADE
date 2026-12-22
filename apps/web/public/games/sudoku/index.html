@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sudoku: Play Free Online, No Download | PMT Arcade</title>
+<!-- SEO -->
+<meta name="description" content="Sudoku: play classic 9x9 Sudoku free online. Fresh puzzles from easy to expert, notes, highlights and a mistake counter. Works on phone and PC, earn PMT for your score.">
+<link rel="canonical" href="https://pmtarcade.com/games/sudoku/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PMT Arcade">
+<meta property="og:title" content="Sudoku: Play Free Online, No Download | PMT Arcade">
+<meta property="og:description" content="Sudoku: play classic 9x9 Sudoku free online. Fresh puzzles from easy to expert, notes, highlights and a mistake counter. Works on phone and PC, earn PMT for your score.">
+<meta property="og:url" content="https://pmtarcade.com/games/sudoku/">
+<meta property="og:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sudoku: Play Free Online, No Download | PMT Arcade">
+<meta name="twitter:description" content="Sudoku: play classic 9x9 Sudoku free online. Fresh puzzles from easy to expert, notes, highlights and a mistake counter. Works on phone and PC, earn PMT for your score.">
+<meta name="twitter:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Sudoku", "url": "https://pmtarcade.com/games/sudoku/", "description": "Sudoku: play classic 9x9 Sudoku free online. Fresh puzzles from easy to expert, notes, highlights and a mistake counter. Works on phone and PC, earn PMT for your score.", "genre": "Puzzle", "gamePlatform": ["Web browser", "Android", "iOS"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pmtarcade.com/arcade-assets/og-image.png", "publisher": {"@type": "Organization", "name": "PMT Arcade", "url": "https://pmtarcade.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Games", "item": "https://pmtarcade.com/"}, {"@type": "ListItem", "position": 2, "name": "Sudoku", "item": "https://pmtarcade.com/games/sudoku/"}]}</script>
+<!-- /SEO -->
+<link rel="icon" href="../../arcade-assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../arcade-assets/theme.css">
+<link rel="stylesheet" href="../sdk/sdk.css">
+<style>
+  body { --game-bg: radial-gradient(120% 80% at 50% 0%, #133b5c 0%, #0b1d36 55%, #060d1d 100%); }
+  .wrap { --size: 340px; width: var(--size); display: flex; flex-direction: column; gap: 10px; }
+  .info { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: #a5b4d4; font-weight: 600; }
+  .info b { color: #fff; font-variant-numeric: tabular-nums; }
+  .diff { padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-weight: 700; font-size: .78rem; letter-spacing: .03em; }
+  .mis.hot b { color: #fca5a5; }
+  .board {
+    width: var(--size); height: var(--size); display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px;
+    border-radius: 14px; background: #5b6b9a; box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .board.shake { animation: shake .35s ease; }
+  @keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+  .box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #33406a; overflow: hidden; }
+  .box:nth-child(1) { border-top-left-radius: 11px; } .box:nth-child(3) { border-top-right-radius: 11px; }
+  .box:nth-child(7) { border-bottom-left-radius: 11px; } .box:nth-child(9) { border-bottom-right-radius: 11px; }
+  .cell {
+    position: relative; display: grid; place-items: center; background: #f4f6fd; color: #1e293b; cursor: pointer;
+    font-weight: 700; font-size: calc(var(--size) * .062); font-variant-numeric: tabular-nums; transition: background .12s;
+  }
+  .cell.peer { background: #e2e8f8; }
+  .cell.same { background: #c7d2fe; }
+  .cell.sel { background: #a5b4fc; }
+  .cell.given { color: #0f172a; }
+  .cell.user { color: #2563eb; }
+  .cell.bad { color: #dc2626; background: #fee2e2; }
+  .cell.pop span.v { animation: sdPop .3s cubic-bezier(.2,.9,.3,1.4); display: inline-block; }
+  .cell.wave { animation: wave .5s ease; }
+  @keyframes sdPop { from { transform: scale(.3); opacity: .2; } }
+  @keyframes wave { 40% { background: #fde68a; } }
+  .notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+  .notes i { font-style: normal; display: grid; place-items: center; font-size: calc(var(--size) * .026); font-weight: 600; color: #64748b; line-height: 1; }
+  .notes i.hl { color: #fff; background: #6366f1; border-radius: 4px; }
+  .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tool {
+    display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 0 6px; border-radius: 14px; cursor: pointer;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); color: #dbe4ff; font-size: .72rem; font-weight: 600;
+    transition: transform .1s, background .15s;
+  }
+  .tool span { font-size: 1.15rem; line-height: 1.2; }
+  .tool:active { transform: scale(.94); }
+  .tool.on { background: linear-gradient(135deg, #6366f1, #0ea5e9); border-color: transparent; color: #fff; }
+  .tool.warn { background: #b45309; color: #fff; }
+  .tool em { font-style: normal; font-size: .6rem; opacity: .85; }
+  .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+  .num {
+    position: relative; aspect-ratio: .78; border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #ffffff, #dfe6fb); color: #1e3a8a; font-weight: 800; font-size: calc(var(--size) * .072);
+    box-shadow: 0 4px 0 #8ea0d6, 0 8px 16px rgba(0,0,0,.3); transition: transform .08s, box-shadow .08s; border: 0; line-height: 1;
+  }
+  .num small { font-size: .55rem; font-weight: 700; color: #64748b; margin-top: 2px; }
+  .num:active { transform: translateY(3px); box-shadow: 0 1px 0 #8ea0d6, 0 3px 8px rgba(0,0,0,.3); }
+  .num.notes-mode { background: linear-gradient(180deg, #eef2ff, #c7d2fe); color: #4f46e5; }
+  .num.done { opacity: .25; pointer-events: none; }
+  .banner { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; background: rgba(6,13,29,.6); backdrop-filter: blur(3px); animation: sdFade .25s ease; }
+  .banner .card { width: min(88%, 320px); text-align: center; padding: 22px 20px 18px; border-radius: 24px; background: linear-gradient(160deg, #1e3a8a, #0f766e); box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: sdPop .35s cubic-bezier(.2,.9,.3,1.3); }
+  .banner h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 10px; }
+  .banner .rows { display: grid; gap: 6px; margin-bottom: 16px; font-size: .92rem; }
+  .banner .rows div { display: flex; justify-content: space-between; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.08); }
+  .banner .rows b { color: #fde68a; }
+  @keyframes sdFade { from { opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="wrap" id="wrap">
+    <div class="info"><span class="diff" id="diff">Easy</span><span class="mis" id="mis"><span data-t="Mistakes">Mistakes</span> <b id="misN">0/3</b></span><span>⏱ <b id="clock">0:00</b></span></div>
+    <div class="board" id="board"></div>
+    <div class="tools">
+      <button class="tool" id="tUndo"><span>↶</span><b data-t="Undo">Undo</b></button>
+      <button class="tool" id="tErase"><span>⌫</span><b data-t="Erase">Erase</b></button>
+      <button class="tool" id="tNotes"><span>✏️</span><b data-t="Notes">Notes</b><em id="notesState">OFF</em></button>
+      <button class="tool" id="tFinish"><span>🏁</span><b id="finishLbl" data-t="Finish">Finish</b></button>
+    </div>
+    <div class="pad" id="pad"></div>
+  </div>
+</div>
+<script src="../../config.js"></script>
+<script>window.ARCADE_BN = {
+  "Fill the grid so every row, column and box has 1 to 9.": "প্রতিটি সারি, কলাম ও বক্সে ১ থেকে ৯ বসিয়ে ঘর পূরণ করুন।",
+  "<b>Tap</b> a cell, then tap a number (or use the keyboard).": "একটি ঘরে <b>ট্যাপ</b> করুন, তারপর একটি সংখ্যা চাপুন (অথবা কিবোর্ড)।",
+  "Each row, column and 3×3 box must hold 1 to 9 exactly once.": "প্রতিটি সারি, কলাম ও ৩×৩ বক্সে ১ থেকে ৯ ঠিক একবার করে থাকবে।",
+  "Turn on <b>Notes</b> ✏️ to pencil in ideas. 3 mistakes in a puzzle ends the game.": "ধারণা লিখে রাখতে <b>নোট</b> ✏️ চালু করুন। এক ধাঁধায় ৩টি ভুলে খেলা শেষ।",
+  "Every correct number scores. Solve fast for a <b>speed bonus</b>. Puzzles get harder.": "প্রতিটি সঠিক সংখ্যায় পয়েন্ট। দ্রুত সমাধানে <b>স্পিড বোনাস</b>। ধাঁধা ক্রমে কঠিন হয়।",
+  "Tap <b>Finish</b> any time to end and save your score.": "যেকোনো সময় <b>শেষ করুন</b> চেপে স্কোর রাখুন।",
+  "Easy": "সহজ", "Medium": "মাঝারি", "Hard": "কঠিন", "Expert": "বিশেষজ্ঞ",
+  "Mistakes": "ভুল", "Undo": "ফেরান", "Erase": "মুছুন", "Notes": "নোট", "Finish": "শেষ করুন", "Sure?": "নিশ্চিত?",
+  "ON": "চালু", "OFF": "বন্ধ",
+  "Puzzle solved!": "ধাঁধা সমাধান!", "Next puzzle": "পরের ধাঁধা", "Puzzle bonus": "ধাঁধা বোনাস", "Speed bonus": "স্পিড বোনাস",
+  "No mistakes": "কোনো ভুল নেই", "Time": "সময়",
+  "Too many mistakes": "অনেক ভুল হয়েছে", "Well played!": "দারুণ খেলেছেন!",
+  "Puzzles": "ধাঁধা", "Correct": "সঠিক", "Level": "লেভেল",
+};</script>
+<script src="../sdk/sdk.js"></script>
+<script>
+(() => {
+  const L = (s) => (document.documentElement.lang === 'bn' && window.ARCADE_BN[s]) || s;
+  const $ = (id) => document.getElementById(id);
+  const LEVELS = [
+    { name: 'Easy', givens: 40, pts: 10, bonus: 150, target: 360 },
+    { name: 'Medium', givens: 34, pts: 15, bonus: 250, target: 540 },
+    { name: 'Hard', givens: 30, pts: 20, bonus: 350, target: 720 },
+    { name: 'Expert', givens: 26, pts: 25, bonus: 450, target: 900 },
+  ];
+  const ROW = (i) => (i / 9) | 0, COL = (i) => i % 9, BOX = (i) => ((ROW(i) / 3) | 0) * 3 + ((COL(i) / 3) | 0);
+  const PEERS = Array.from({ length: 81 }, (_, i) => {
+    const s = new Set();
+    for (let j = 0; j < 81; j++) if (j !== i && (ROW(j) === ROW(i) || COL(j) === COL(i) || BOX(j) === BOX(i))) s.add(j);
+    return [...s];
+  });
+  const UNITS = [];
+  for (let k = 0; k < 9; k++) {
+    UNITS.push([...Array(9)].map((_, j) => k * 9 + j));
+    UNITS.push([...Array(9)].map((_, j) => j * 9 + k));
+    UNITS.push([...Array(9)].map((_, j) => (((k / 3) | 0) * 3 + ((j / 3) | 0)) * 9 + (k % 3) * 3 + (j % 3)));
+  }
+  const bitCount = (m) => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+
+  /* ---------- solver / generator (bitmask + fewest-candidates first) ---------- */
+  function countSolutions(g, limit, randomFill) {
+    const rows = new Uint16Array(9), cols = new Uint16Array(9), boxes = new Uint16Array(9);
+    for (let i = 0; i < 81; i++) if (g[i]) { const b = 1 << g[i]; if ((rows[ROW(i)] | cols[COL(i)] | boxes[BOX(i)]) & b) return 0; rows[ROW(i)] |= b; cols[COL(i)] |= b; boxes[BOX(i)] |= b; }
+    let found = 0;
+    function rec() {
+      let best = -1, bestMask = 0, bestN = 10;
+      for (let i = 0; i < 81; i++) {
+        if (g[i]) continue;
+        const m = ~(rows[ROW(i)] | cols[COL(i)] | boxes[BOX(i)]) & 0x3fe, n = bitCount(m);
+        if (n < bestN) { best = i; bestMask = m; bestN = n; if (n <= 1) break; }
+      }
+      if (best < 0) { found++; return found >= limit; }
+      if (!bestN) return false;
+      const ds = []; for (let d = 1; d <= 9; d++) if (bestMask & (1 << d)) ds.push(d);
+      if (randomFill) for (let k = ds.length - 1; k > 0; k--) { const j = (Math.random() * (k + 1)) | 0; [ds[k], ds[j]] = [ds[j], ds[k]]; }
+      const r = ROW(best), c = COL(best), bx = BOX(best);
+      for (const d of ds) {
+        const b = 1 << d;
+        g[best] = d; rows[r] |= b; cols[c] |= b; boxes[bx] |= b;
+        if (rec()) { if (!randomFill) { g[best] = 0; rows[r] &= ~b; cols[c] &= ~b; boxes[bx] &= ~b; } return true; }
+        g[best] = 0; rows[r] &= ~b; cols[c] &= ~b; boxes[bx] &= ~b;
+      }
+      return false;
+    }
+    rec();
+    return found;
+  }
+  function makePuzzle(givens) {
+    const sol = new Uint8Array(81);
+    countSolutions(sol, 1, true); // random complete grid (left filled in place)
+    const puz = sol.slice();
+    const order = [...Array(81).keys()];
+    for (let k = order.length - 1; k > 0; k--) { const j = (Math.random() * (k + 1)) | 0; [order[k], order[j]] = [order[j], order[k]]; }
+    let filled = 81;
+    for (const i of order) {
+      if (filled <= givens) break;
+      const v = puz[i]; puz[i] = 0;
+      if (countSolutions(puz.slice(), 2, false) !== 1) puz[i] = v; else filled--;
+    }
+    return { puz, sol };
+  }
+
+  /* ---------- state ---------- */
+  let runId = 0, given, sol, val, notes, sel, notesMode, mistakes, puzzleNo, lv, elapsed, correct, solved, totalMistakes, undo, badCell, badTimer, finishArm, inBanner, lastT, cellEls;
+  const boardEl = $('board'), padEl = $('pad'), stageEl = $('stage');
+
+  function buildBoard() {
+    boardEl.innerHTML = ''; cellEls = new Array(81);
+    for (let b = 0; b < 9; b++) {
+      const box = document.createElement('div'); box.className = 'box';
+      for (let k = 0; k < 9; k++) {
+        const i = (((b / 3) | 0) * 3 + ((k / 3) | 0)) * 9 + (b % 3) * 3 + (k % 3);
+        const c = document.createElement('div'); c.className = 'cell'; c.dataset.i = i;
+        box.appendChild(c); cellEls[i] = c;
+      }
+      boardEl.appendChild(box);
+    }
+    padEl.innerHTML = '';
+    for (let d = 1; d <= 9; d++) { const n = document.createElement('button'); n.className = 'num'; n.dataset.d = d; n.innerHTML = `${d}<small></small>`; padEl.appendChild(n); }
+  }
+  function translateStatic() { document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = L(e.dataset.t))); }
+
+  function newPuzzle() {
+    lv = LEVELS[Math.min(puzzleNo, LEVELS.length - 1)];
+    const p = makePuzzle(lv.givens);
+    sol = p.sol; given = p.puz; val = p.puz.slice(); notes = new Uint16Array(81);
+    mistakes = 0; elapsed = 0; undo = []; badCell = -1; sel = given.indexOf(0);
+    $('diff').textContent = L(lv.name) + ' · ' + (puzzleNo + 1);
+    Arcade.setStat('lvl', 'Level', String(puzzleNo + 1));
+    render();
+    cellEls.forEach((c, i) => { c.style.animation = 'none'; void c.offsetWidth; c.style.animation = `sdPop .35s ease ${(ROW(i) + COL(i)) * 18}ms backwards`; });
+  }
+  function newGame() {
+    runId++; puzzleNo = 0; correct = 0; solved = 0; totalMistakes = 0; notesMode = false; inBanner = false; finishArm = 0;
+    closeBanner(); newPuzzle(); syncTools();
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const sv = sel >= 0 ? val[sel] : 0;
+    for (let i = 0; i < 81; i++) {
+      const c = cellEls[i], v = val[i];
+      let cls = 'cell';
+      if (given[i]) cls += ' given'; else if (v) cls += ' user';
+      if (sel >= 0) {
+        if (i === sel) cls += ' sel';
+        else if (sv && v === sv) cls += ' same';
+        else if (ROW(i) === ROW(sel) || COL(i) === COL(sel) || BOX(i) === BOX(sel)) cls += ' peer';
+      }
+      if (i === badCell) cls += ' bad';
+      if (c.className.includes(' pop') && v) cls += ' pop';
+      c.className = cls;
+      if (i === badCell) c.innerHTML = `<span class="v">${badCell >= 0 ? c.dataset.bad : ''}</span>`;
+      else if (v) { if (c.dataset.v !== String(v)) c.innerHTML = `<span class="v">${v}</span>`; }
+      else {
+        let h = '<div class="notes">';
+        for (let d = 1; d <= 9; d++) h += `<i${sv === d && notes[i] & (1 << d) ? ' class="hl"' : ''}>${notes[i] & (1 << d) ? d : ''}</i>`;
+        c.innerHTML = h + '</div>';
+      }
+      c.dataset.v = i === badCell ? 'x' : String(v || '');
+    }
+    const counts = new Array(10).fill(0); for (let i = 0; i < 81; i++) counts[val[i]]++;
+    padEl.querySelectorAll('.num').forEach((n) => {
+      const d = +n.dataset.d, left = 9 - counts[d];
+      n.classList.toggle('done', left <= 0); n.classList.toggle('notes-mode', notesMode);
+      n.querySelector('small').textContent = left > 0 ? left : '';
+    });
+    $('misN').textContent = mistakes + '/3';
+    $('mis').classList.toggle('hot', mistakes >= 2);
+  }
+  function syncTools() {
+    $('tNotes').classList.toggle('on', notesMode);
+    $('notesState').textContent = L(notesMode ? 'ON' : 'OFF');
+    $('tFinish').classList.toggle('warn', !!finishArm);
+    $('finishLbl').textContent = L(finishArm ? 'Sure?' : 'Finish');
+  }
+  function cellCenter(i) {
+    const r = cellEls[i].getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+    return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 };
+  }
+
+  /* ---------- actions ---------- */
+  const canAct = () => Arcade.playing && !inBanner;
+  function select(i) { if (!canAct()) return; sel = i; Arcade.sfx('click'); render(); }
+  function enter(d) {
+    if (!canAct() || sel < 0) return;
+    if (given[sel] || val[sel]) { Arcade.sfx('bad'); return; }
+    if (notesMode) {
+      undo.push([sel, notes[sel]]);
+      notes[sel] ^= 1 << d; Arcade.sfx('move'); render(); return;
+    }
+    if (d === sol[sel]) {
+      val[sel] = d; notes[sel] = 0; correct++;
+      for (const j of PEERS[sel]) notes[j] &= ~(1 << d);
+      Arcade.addScore(lv.pts);
+      const p = cellCenter(sel); Arcade.floatText(p.x, p.y - 12, '+' + lv.pts, '#93c5fd');
+      cellEls[sel].className += ' pop'; cellEls[sel].dataset.v = '';
+      const units = UNITS.filter((u) => u.includes(sel) && u.every((k) => val[k]));
+      if (units.length) {
+        Arcade.sfx('combo', units.length + 2); Arcade.vibrate(15);
+        units.forEach((u) => u.forEach((k, n) => { const c = cellEls[k]; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = `wave .5s ease ${n * 35}ms`; }));
+      } else { Arcade.sfx('pop', d); Arcade.vibrate(6); }
+      render();
+      const pc = cellEls[sel]; setTimeout(() => pc.classList.remove('pop'), 320);
+      if (val.every((v) => v)) puzzleDone();
+    } else {
+      mistakes++; totalMistakes++;
+      clearTimeout(badTimer);
+      badCell = sel; cellEls[sel].dataset.bad = d;
+      Arcade.sfx('bad'); Arcade.vibrate([30, 40, 30]);
+      boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake');
+      render();
+      badTimer = setTimeout(() => { badCell = -1; render(); }, 750);
+      if (mistakes >= 3) {
+        inBanner = true;
+        const id = runId; setTimeout(() => { if (id === runId) endGame('Too many mistakes'); }, 700);
+      }
+    }
+  }
+  function erase() {
+    if (!canAct() || sel < 0 || given[sel] || val[sel] || !notes[sel]) return;
+    undo.push([sel, notes[sel]]); notes[sel] = 0; Arcade.sfx('swap'); render();
+  }
+  function doUndo() {
+    if (!canAct() || !undo.length) return;
+    const [i, m] = undo.pop();
+    if (!val[i]) notes[i] = m;
+    sel = i; Arcade.sfx('swap'); render();
+  }
+  function toggleNotes() { if (!canAct()) return; notesMode = !notesMode; Arcade.sfx('click'); syncTools(); render(); }
+  function finish() {
+    if (!canAct()) return;
+    if (!finishArm) { finishArm = setTimeout(() => { finishArm = 0; syncTools(); }, 2200); Arcade.sfx('click'); syncTools(); return; }
+    clearTimeout(finishArm); finishArm = 0; syncTools();
+    endGame('Well played!');
+  }
+  function endGame(title) {
+    if (Arcade.state !== 'playing' && Arcade.state !== 'paused') return;
+    Arcade.gameOver(Arcade.score, {
+      title, win: solved > 0,
+      stats: [['Puzzles', solved], ['Correct', correct], ['Mistakes', totalMistakes]],
+      meta: { solved, correct, mistakes: totalMistakes, level: puzzleNo + 1 },
+    });
+  }
+  function puzzleDone() {
+    inBanner = true; solved++;
+    const t = Math.floor(elapsed);
+    const speed = Math.max(0, lv.target - t), clean = mistakes === 0 ? 100 : 0;
+    Arcade.addScore(lv.bonus + speed + clean);
+    Arcade.sfx('level'); Arcade.confetti(80); Arcade.vibrate(40);
+    const id = runId;
+    setTimeout(() => {
+      if (id !== runId || (!Arcade.playing && Arcade.state !== 'paused')) return;
+      const b = document.createElement('div'); b.className = 'banner'; b.id = 'banner';
+      b.innerHTML = `<div class="card"><h2>🎉 ${L('Puzzle solved!')}</h2><div class="rows">
+        <div><span>${L('Time')}</span><b>${fmtTime(t)}</b></div>
+        <div><span>${L('Puzzle bonus')}</span><b>+${lv.bonus}</b></div>
+        <div><span>${L('Speed bonus')}</span><b>+${speed}</b></div>
+        ${clean ? `<div><span>${L('No mistakes')}</span><b>+${clean}</b></div>` : ''}
+      </div><button class="btn btn-primary btn-lg" id="nextBtn">▶ ${L('Next puzzle')}</button></div>`;
+      stageEl.appendChild(b);
+      $('nextBtn').onclick = nextPuzzle;
+    }, 700);
+  }
+  function nextPuzzle() {
+    if (!Arcade.playing) return;
+    Arcade.sfx('click'); closeBanner(); puzzleNo++; newPuzzle(); inBanner = false;
+  }
+  function closeBanner() { const b = $('banner'); if (b) b.remove(); }
+  const fmtTime = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+  /* ---------- input ---------- */
+  boardEl.addEventListener('pointerdown', (e) => { const c = e.target.closest('.cell'); if (c) { e.preventDefault(); select(+c.dataset.i); } });
+  padEl.addEventListener('pointerdown', (e) => { const n = e.target.closest('.num'); if (n) { e.preventDefault(); enter(+n.dataset.d); } });
+  $('tUndo').onclick = doUndo; $('tErase').onclick = erase; $('tNotes').onclick = toggleNotes; $('tFinish').onclick = finish;
+  window.addEventListener('keydown', (e) => {
+    if (!canAct()) { if (inBanner && Arcade.playing && (e.key === 'Enter' || e.key === ' ') && $('banner')) { e.preventDefault(); nextPuzzle(); } return; }
+    const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 9, ArrowUp: -9 }[e.key];
+    if (mv) {
+      e.preventDefault();
+      let i = sel < 0 ? 40 : sel;
+      if (Math.abs(mv) === 1) i = ROW(i) * 9 + (COL(i) + mv + 9) % 9; else i = ((ROW(i) + mv / 9 + 9) % 9) * 9 + COL(i);
+      select(i);
+    } else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); enter(+e.key); }
+    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); erase(); }
+    else if (e.key === 'n' || e.key === 'N') toggleNotes();
+    else if (e.key === 'z' || e.key === 'Z' || e.key === 'u') doUndo();
+  });
+
+  function sizeBoard() {
+    const r = stageEl.getBoundingClientRect();
+    // board + info (~26) + tools (~58) + pad (~size*0.142) + gaps
+    const byH = (r.height - 26 - 58 - 30 - 20) / 1.142;
+    const size = Math.floor(Math.max(240, Math.min(r.width - 24, byH, 500)));
+    $('wrap').style.setProperty('--size', size + 'px');
+  }
+  function tick(t) {
+    const dt = Math.min(0.25, (t - (lastT || t)) / 1000); lastT = t;
+    if (Arcade.playing && !inBanner) {
+      const before = Math.floor(elapsed); elapsed += dt;
+      if (Math.floor(elapsed) !== before) $('clock').textContent = fmtTime(elapsed);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  buildBoard();
+  Arcade.init({
+    id: 'sudoku',
+    subtitle: 'Fill the grid so every row, column and box has 1 to 9.',
+    howTo: [
+      '<b>Tap</b> a cell, then tap a number (or use the keyboard).',
+      'Each row, column and 3×3 box must hold 1 to 9 exactly once.',
+      'Turn on <b>Notes</b> ✏️ to pencil in ideas. 3 mistakes in a puzzle ends the game.',
+      'Every correct number scores. Solve fast for a <b>speed bonus</b>. Puzzles get harder.',
+      'Tap <b>Finish</b> any time to end and save your score.',
+    ],
+    onStart() { newGame(); $('clock').textContent = '0:00'; },
+  });
+  translateStatic();
+  newGame();
+  sizeBoard();
+  new ResizeObserver(sizeBoard).observe(stageEl);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

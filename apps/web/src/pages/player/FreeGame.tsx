@@ -101,8 +101,8 @@ export default function FreeGamePage() {
           {featured.you && <span className="ml-auto">{t('You are #{rank}', { rank: featured.you.rank })}</span>}
         </Link>
       )}
-      <div className={clsx('overflow-hidden bg-black', immersive ? 'fixed inset-0 z-[80]' : 'rounded-3xl shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6)] ring-1 ring-white/10')}>
-        <iframe ref={frame} src={`/games/${id}/index.html`} title={game.name} className={clsx('block w-full', immersive ? 'h-dvh' : 'h-[calc(100dvh-13rem)] min-h-[480px]')} allow="fullscreen; autoplay" />
+      <div className={clsx('overflow-hidden bg-black', immersive ? 'safe-area fixed inset-0 z-[80]' : 'rounded-3xl shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6)] ring-1 ring-white/10')}>
+        <iframe ref={frame} src={`/games/${id}/index.html`} title={game.name} className={clsx('block w-full', immersive ? 'h-full' : 'h-[calc(100dvh-13rem)] min-h-[480px]')} allow="fullscreen; autoplay" />
       </div>
       <Card>
         <CardHeader title={t('{game} — best this week', { game: game.name })} icon={<Trophy className="size-4" />} />

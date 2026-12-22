@@ -124,7 +124,8 @@ export function GameArt({ game, className, flat }: { game: GameDto; className?: 
   );
 }
 
-export function GameCard({ game, paused = false }: { game: GameDto; paused?: boolean }) {
+/** `onSelect`: a visitor without an account taps the card (asks them to sign in) instead of opening the game. */
+export function GameCard({ game, paused = false, onSelect }: { game: GameDto; paused?: boolean; onSelect?: () => void }) {
   const content = (
     <>
       <div className="relative">
@@ -142,6 +143,12 @@ export function GameCard({ game, paused = false }: { game: GameDto; paused?: boo
       </div>
     </>
   );
+  if (game.playable && onSelect)
+    return (
+      <button type="button" onClick={onSelect} className="card group overflow-hidden text-left transition hover:-translate-y-0.5 hover:shadow-lg">
+        {content}
+      </button>
+    );
   return game.playable ? (
     <Link to={`/play/${game.slug}`} className="card group overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
       {content}

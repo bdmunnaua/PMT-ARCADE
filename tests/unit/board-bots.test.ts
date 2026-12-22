@@ -54,7 +54,13 @@ describe('🤖 board-game bots', () => {
         expect(r.timerAt! - now).toBeLessThanOrEqual(6_000 + 2_500); // replay pause + aim, not the 30 s human timer
         now = r.timerAt!;
         r = carromModule.handleTimeout!(r.state, ctx());
-        expect(r.state.shots).toBe(before + 1); // the bot really shot
+        // first it shows where it places and aims the striker…
+        expect(r.state.shots).toBe(before);
+        expect(r.broadcast?.[0]).toMatchObject({ kind: 'aim', player: 0 });
+        expect(r.timerAt! - now).toBeLessThanOrEqual(2_000);
+        now = r.timerAt!;
+        r = carromModule.handleTimeout!(r.state, ctx());
+        expect(r.state.shots).toBe(before + 1); // …then it really shoots
         botShots++;
       } else {
         now += 1_000; // the person takes a simple shot at their nearest coin

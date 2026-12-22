@@ -72,7 +72,7 @@ export function createApp(deps: AppDeps = {}) {
       }
     };
     const publisher = deps.publisher ? deps.publisher(c.env, waitUntil) : c.env.REALTIME ? new DurableObjectPublisher(c.env.REALTIME, waitUntil) : new NoopPublisher();
-    c.set('services', createServices(c.env, meta, { publisher, now: deps.now, gameModules: deps.gameModules, chain: deps.chain }));
+    c.set('services', createServices(c.env, meta, { publisher, now: deps.now, gameModules: deps.gameModules, chain: deps.chain, waitUntil }));
     await next();
     c.header('X-Request-Id', requestId);
   };

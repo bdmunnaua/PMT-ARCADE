@@ -36,7 +36,7 @@ export class CrashGame extends DurableObject<Env> {
 
   private services() {
     const publisher = this.env.REALTIME ? new DurableObjectPublisher(this.env.REALTIME, (p) => this.ctx.waitUntil(p)) : new NoopPublisher();
-    return createServices(this.env, { requestId: `crash-${crypto.randomUUID()}`, ip: null, userAgent: 'crash-game', country: null }, { publisher });
+    return createServices(this.env, { requestId: `crash-${crypto.randomUUID()}`, ip: null, userAgent: 'crash-game', country: null }, { publisher, waitUntil: (p) => this.ctx.waitUntil(p) });
   }
 
   private async load(gameId?: string): Promise<Mem> {

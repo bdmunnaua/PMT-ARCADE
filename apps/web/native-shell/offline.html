@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PMT Arcade</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; color: #fff; font-family: "Noto Sans Bengali", system-ui, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; box-sizing: border-box; }
+  .icon { width: 84px; height: 84px; border-radius: 24px; background: linear-gradient(135deg, #8b5cf6, #22d3ee); display: grid; place-items: center; font-size: 40px; }
+  h1 { margin: 6px 0 0; font-size: 22px; }
+  p { margin: 0; color: #a5b4fc; font-size: 15px; line-height: 1.5; max-width: 320px; }
+  button { margin-top: 10px; border: 0; border-radius: 14px; padding: 14px 28px; font: 700 16px inherit; background: #7c3aed; color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <div class="icon">📶</div>
+  <h1>ইন্টারনেট সংযোগ নেই</h1>
+  <p>PMT Arcade খেলতে ইন্টারনেট লাগে। Wi-Fi বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।</p>
+  <p style="color:#64748b;font-size:13px">No internet connection. Turn on Wi-Fi or mobile data and try again.</p>
+  <button onclick="location.href='https://pmtarcade.com/'">আবার চেষ্টা করুন · Try again</button>
+</main>
+<script>
+  // come back by itself as soon as the phone is online again
+  window.addEventListener('online', function () { location.href = 'https://pmtarcade.com/'; });
+</script>
+</body>
+</html>

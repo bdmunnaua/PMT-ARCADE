@@ -1,5 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">PMT Arcade</string>
-    <string name="launch_url">https://pmtarcade.com/?source=android-app</string>
-    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://pmtarcade.com\" } }]</string>
+    <string name="title_activity_main">PMT Arcade</string>
+    <string name="package_name">com.pmtarcade.app</string>
+    <string name="custom_url_scheme">com.pmtarcade.app</string>
 </resources>

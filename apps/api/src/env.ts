@@ -43,6 +43,8 @@ export interface Env {
   TURN_KEY_ID?: string;
   TURN_KEY_API_TOKEN?: string;
   INTERNAL_API_SECRET?: string;
+  /** Firebase service-account JSON for phone push notifications (secret). Unset = no push. */
+  FCM_SERVICE_ACCOUNT?: string;
 }
 
 export interface AdminContext {

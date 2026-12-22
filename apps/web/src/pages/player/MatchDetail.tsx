@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Flag, LogOut, Radio, RotateCcw } from 'lucide-react';
+import clsx from 'clsx';
+import { Flag, LogOut, Maximize2, Minimize2, Radio, RotateCcw } from 'lucide-react';
 import { BOT_MODULE_KEYS, DISPUTE_CATEGORIES, DISPUTE_CATEGORY_LABELS, isTerminal, QUICK_MATCH_BOT_AFTER_MS, type DisputeCategory, type GameDto, type MatchDto } from '@arena/shared';
 import { BackLink, CopyText } from '../../components/Common';
+import { RecentPlayersInvite } from '../../components/FriendInvites';
 import { InviteShare } from '../../components/InviteShare';
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, ErrorState, KeyValue, Modal, Notice, PageHeader, PageLoader, Select, StatusBadge, Textarea, useToast } from '../../components/ui';
 import { GAME_CLIENTS } from '../../games/registry';
@@ -16,6 +18,7 @@ import { dateTime, percentFromBps, tokens } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 import { useRealtime } from '../../lib/realtime';
 import { t } from '../../lib/i18n';
+import { keepScreenOn } from '../../lib/native';
 
 export default function MatchDetailPage() {
   const { id = '' } = useParams();
@@ -24,6 +27,19 @@ export default function MatchDetailPage() {
   const game = useApi<GameDto>(match.data ? `/api/games/${match.data.gameId}` : null);
   const [leaving, setLeaving] = useState(false);
   const [disputing, setDisputing] = useState(false);
+  /** the live table fills the whole screen (a fixed layer, so it also works on iPhone where real full screen is refused) */
+  const [full, setFull] = useState(true);
+  const filling = full && ['READY', 'PLAYING', 'RESULT_PENDING'].includes(match.data?.status ?? '') && !!match.data?.isParticipant;
+  useEffect(() => {
+    if (!filling) return;
+    // the page behind the table must not scroll, and the app's bottom menu steps aside
+    document.body.classList.add('game-full-open');
+    void keepScreenOn(true);
+    return () => {
+      document.body.classList.remove('game-full-open');
+      void keepScreenOn(false);
+    };
+  }, [filling]);
   useDocumentTitle(match.data ? `Match #${match.data.matchNumber}` : t("Match"));
   useRealtime(match.data?.isParticipant ? `match:${id}` : null, () => match.reload());
 
@@ -69,17 +85,25 @@ export default function MatchDetailPage() {
       {m.status === 'WAITING_FOR_OPPONENT' && m.isCreator && m.playerCount < m.maxPlayers && <HostStart match={m} botsAllowed={(BOT_MODULE_KEYS as readonly string[]).includes(game.data?.moduleKey ?? '')} onChanged={match.reload} />}
       {m.status === 'WAITING_FOR_OPPONENT' && m.visibility === 'PRIVATE' && m.joinCode && m.isParticipant && m.playerCount < m.maxPlayers && (
         <Card>
-          <CardBody>
+          <CardBody className="space-y-5">
+            <RecentPlayersInvite match={m} />
             <InviteShare code={m.joinCode} host={m.players.find((p) => p.isYou)?.displayName ?? 'A friend'} gameName={m.gameName} stakeUnits={m.stakeUnits} />
           </CardBody>
         </Card>
       )}
-      {/* private-room voice: one call from the lobby, through the game, until after it — its own connection */}
-      {voiceOpen && <RoomVoice key={`voice-${m.id}`} match={m} />}
       {m.status === 'DISPUTED' && <Notice tone="warning" title={t("Under review")}>{t("This match is frozen while an administrator reviews a dispute. Stakes stay in escrow until it is resolved.")}</Notice>}
 
-      {/* the table comes first so players never scroll past the details to play */}
-      {live && game.data && <GameRoomPanel match={m} game={game.data} />}
+      {/* Voice and table share one wrapper so switching full screen never reconnects the voice call. */}
+      <div className={clsx(live && full && game.data ? 'fixed inset-0 z-[45] flex flex-col overflow-y-auto overscroll-contain bg-ink-50 dark:bg-ink-950' : 'space-y-6')}>
+        {/* the table comes first so players never scroll past the details to play */}
+        {live && game.data && <GameRoomPanel match={m} game={game.data} full={full} onFull={setFull} />}
+        {/* private-room voice: one call from the lobby, through the game, until after it — its own connection */}
+        {voiceOpen && (
+          <div className={clsx(live && full && 'mx-auto w-full max-w-3xl p-2')}>
+            <RoomVoice key={`voice-${m.id}`} match={m} />
+          </div>
+        )}
+      </div>
       {isTerminal(m.status) && m.myResult && (
         <Notice tone={m.myResult === 'WIN' ? 'success' : m.myResult === 'LOSS' ? 'danger' : 'info'} title={m.myResult === 'WIN' ? t("You won!") : m.myResult === 'LOSS' ? t('You lost this match') : t('Stake returned')}>
           {m.myResult === 'WIN' ? t('{amount} was added to your available balance.', { amount: tokens(m.payoutUnits) }) : t(m.myResult === 'LOSS' ? 'Your stake went to the winner (minus the platform fee).' : 'Your full stake is back in your wallet.')}
@@ -148,19 +172,59 @@ export default function MatchDetailPage() {
   );
 }
 
+/** Fill the screen: the fixed layer always, plus the browser's real full screen where it is allowed (needs a tap). */
+function enterFull(onFull: (on: boolean) => void) {
+  onFull(true);
+  if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
+}
+function exitFull(onFull: (on: boolean) => void) {
+  onFull(false);
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+}
+
 /** the room's voice chat on its own connection (not the game's), so it works before and after the game too */
 function RoomVoice({ match }: { match: MatchDto }) {
   const link = useVoiceRoom(match.id, true);
   return <VoiceChat room={link} players={match.players} />;
 }
 
-function GameRoomPanel({ match, game }: { match: MatchDto; game: GameDto }) {
+function GameRoomPanel({ match, game, full, onFull }: { match: MatchDto; game: GameDto; full: boolean; onFull: (on: boolean) => void }) {
   const Client = game.moduleKey ? GAME_CLIENTS[game.moduleKey] : undefined;
   const room = useGameRoom(match.id, !!Client && game.moduleInstalled);
+  const navigate = useNavigate();
   // a soft ping when it becomes your turn (every game view has `turn` and `you`)
   const view = room.view as { turn?: unknown; you?: unknown; phase?: string } | null;
   const myTurn = !!view && view.turn === view.you && view.phase !== 'OVER';
   useSoundOnChange(myTurn ? 'mine' : 'theirs', () => (myTurn ? 'turn' : null));
+  const [leaving, setLeaving] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  // full screen: when it becomes your turn, bring the table back into view (a score sheet or rules
+  // opened below could have scrolled it away)
+  useEffect(() => {
+    if (myTurn && full) top.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [myTurn, full]);
+  const leaveButton = (
+    <button type="button" onClick={() => setLeaving(true)} className="grid size-8 place-items-center rounded-full text-ink-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10" aria-label={t('Leave game')} title={t('Leave game')}>
+      <LogOut className="size-4" />
+    </button>
+  );
+  const leaveDialog = (
+    <ConfirmDialog
+      open={leaving}
+      onClose={() => setLeaving(false)}
+      title={t('Leave this game?')}
+      confirmLabel={t('Leave game')}
+      tone="danger"
+      message={t(game.moduleKey === 'twenty-nine' ? 'You forfeit the game: your team loses and your stake goes to the other team.' : 'You forfeit the game and cannot win it. Your seat is played automatically until the end.')}
+      onConfirm={async () => {
+        room.send({ t: 'forfeit' });
+        // leaving takes you out of the table: give the message a moment to go out, then back to the games
+        await new Promise((r) => setTimeout(r, 400));
+        exitFull(onFull);
+        navigate('/play');
+      }}
+    />
+  );
   // win / lose fanfare when the server announces the result (29: partners win together)
   useSoundOnChange(room.result ? `${room.result.type}-${room.result.winnerPlayerNumber ?? ''}` : null, () => {
     const r = room.result;
@@ -178,6 +242,28 @@ function GameRoomPanel({ match, game }: { match: MatchDto; game: GameDto }) {
       </Notice>
     );
   }
+  if (full) {
+    return (
+      <div ref={top} className="flex min-h-dvh flex-col">
+        {leaveDialog}
+        <div className="sticky top-0 z-20 flex items-center gap-2 border-b border-ink-200 bg-white/90 px-3 dark:border-ink-800 dark:bg-ink-900/90 pt-[max(0.5rem,var(--sat))] pb-2 backdrop-blur">
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">
+            {match.gameName} · #{match.matchNumber}
+          </span>
+          <Badge tone={room.status === 'open' ? 'success' : 'warning'}>{room.status}</Badge>
+          <SoundToggle />
+          {leaveButton}
+          <button type="button" onClick={() => exitFull(onFull)} className="grid size-8 place-items-center rounded-full text-ink-500 hover:bg-ink-100 hover:text-ink-800 dark:hover:bg-ink-800 dark:hover:text-ink-100" aria-label={t('Exit full screen')} title={t('Exit full screen')}>
+            <Minimize2 className="size-4" />
+          </button>
+        </div>
+        <div className="game-full mx-auto w-full max-w-3xl flex-1 px-2 pb-[max(0.75rem,var(--sab))]">
+          {room.error && <Notice tone="danger">{room.error}</Notice>}
+          <Client match={match} room={room} />
+        </div>
+      </div>
+    );
+  }
   return (
     <Card>
       <CardHeader
@@ -187,10 +273,15 @@ function GameRoomPanel({ match, game }: { match: MatchDto; game: GameDto }) {
           <span className="flex items-center gap-2">
             <SoundToggle />
             <Badge tone={room.status === 'open' ? 'success' : 'warning'}>{room.status}</Badge>
+            {leaveButton}
+            <button type="button" onClick={() => enterFull(onFull)} className="grid size-8 place-items-center rounded-full text-ink-500 hover:bg-ink-100 hover:text-ink-800 dark:hover:bg-ink-800 dark:hover:text-ink-100" aria-label={t('Full screen')} title={t('Full screen')}>
+              <Maximize2 className="size-4" />
+            </button>
           </span>
         }
       />
       <CardBody>
+        {leaveDialog}
         {room.error && <Notice tone="danger">{room.error}</Notice>}
         <Client match={match} room={room} />
       </CardBody>

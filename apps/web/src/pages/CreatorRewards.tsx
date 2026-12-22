@@ -79,7 +79,7 @@ export function CreatorRewardsPublicPage() {
   const info = useApi<CreatorInfoDto>('/api/creator/info');
   return (
     <div className="min-h-screen pb-10">
-      <header className="flex items-center justify-between px-4 py-3 sm:px-8">
+      <header className="safe-top flex items-center justify-between px-4 py-3 sm:px-8">
         <Logo compact />
         <div className="flex items-center gap-2">
           <LangToggle />

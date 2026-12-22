@@ -3,13 +3,16 @@
  * blocked accounts, connection errors and missing configuration.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Coins, Gamepad2, Megaphone, ShieldBan, Trophy, UserRound, Wrench } from 'lucide-react';
+import { AndroidAppBanner } from '../../components/AppBanner';
+import { Coins, Gamepad2, LogIn, ShieldBan, Swords, Trophy, UserRound, Wrench } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router';
+import type { GameDto } from '@arena/shared';
 import { useAuth } from '../../auth/AuthProvider';
 import { devAuthEnabled, devSignIn } from '../../auth/identity';
 import { SignInCard } from '../../auth/SignInCard';
 import { FreeGamesGrid, useArcadeConfig } from '../../components/Arcade';
-import { ThemeToggle } from '../../components/Common';
-import { Button, ErrorState, Input, Notice } from '../../components/ui';
+import { GameCard, ThemeToggle } from '../../components/Common';
+import { Button, ErrorState, Input, Modal, Notice, Skeleton } from '../../components/ui';
 import { firebaseConfigured } from '../../lib/firebase';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 import { Logo } from '../../layouts/Logo';
@@ -42,43 +45,90 @@ function StateIcon({ children, tone }: { children: ReactNode; tone: 'brand' | 'r
   return <div className={`mx-auto mb-4 grid size-14 place-items-center rounded-2xl ${tones[tone]}`}>{children}</div>;
 }
 
-/** The public landing page: sign in, or play the free games for fun right away. */
+/**
+ * What a visitor without an account sees: the Play page. Free games start right away (for fun);
+ * the games played for PMT are shown too, and tapping one asks them to continue with Google —
+ * after signing in they land on that game. /play/<game> opens the same sheet (shared links).
+ */
 export function SignedOutPage() {
   useDocumentTitle(t("Play free games, earn PMT"));
   const { config } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const arcade = useArcadeConfig();
   const popular = useApi<{ plays: Record<string, number> }>('/api/arcade/popular');
+  const games = useApi<GameDto[]>('/api/games');
+  const [signIn, setSignIn] = useState(false);
+  const slug = /^\/play\/([a-z0-9-]+)/.exec(pathname)?.[1] ?? null;
+  const picked = slug ? games.data?.find((g) => g.slug === slug) : undefined;
+  const close = () => {
+    setSignIn(false);
+    if (slug) navigate('/play', { replace: true });
+  };
+  const stakeGames = (games.data ?? []).filter((g) => g.playable || g.enabled);
+
   return (
     <div className="min-h-screen">
-      <header className="flex items-center justify-between px-4 py-3 sm:px-8">
+      <header className="safe-top flex items-center justify-between gap-2 px-4 py-3 sm:px-8">
         <Logo name={config?.platformName} compact />
         <div className="flex items-center gap-1">
           <LangToggle />
           <ThemeToggle />
+          <Button size="sm" className="ml-1" icon={<LogIn className="size-4" />} onClick={() => setSignIn(true)}>
+            {t("Sign in")}
+          </Button>
         </div>
       </header>
-      <section className="hero-gradient mx-4 grid gap-8 overflow-hidden rounded-3xl p-6 text-white sm:mx-8 sm:p-10 lg:grid-cols-[1fr_380px] lg:items-center">
-        <div>
-          <h1 className="text-3xl leading-tight font-black sm:text-5xl">{t("Play free games. Earn PMT.")}</h1>
-          <p className="mt-4 max-w-xl text-white/75">{t("16 free browser games — no download, no purchase needed. Climb the leaderboards, collect daily rewards and earn PMT for your scores.")}</p>
-          <ul className="mt-6 grid gap-3 text-sm text-white/85 sm:grid-cols-3">
-            <li className="flex items-center gap-2">
-              <Gamepad2 className="size-5 text-amber-300" /> {t("Free games, daily check-in")}
-            </li>
-            <li className="flex items-center gap-2">
-              <Trophy className="size-5 text-amber-300" /> {t("Leaderboards & weekly tournament")}
-            </li>
-            <li className="flex items-center gap-2">
-              <Megaphone className="size-5 text-amber-300" /> {t("Creator rewards")}
-            </li>
-          </ul>
-        </div>
-        <div className="text-ink-900 dark:text-ink-100">
-          {firebaseConfigured && <SignInCard />}
-          {devAuthEnabled && <DevIdentityPanel />}
-        </div>
+
+      <section className="hero-gradient mx-4 overflow-hidden rounded-3xl p-6 text-white sm:mx-8 sm:p-10">
+        <h1 className="text-3xl leading-tight font-black sm:text-5xl">{t("Play free games. Earn PMT.")}</h1>
+        <p className="mt-3 max-w-2xl text-white/75">{t("Play the free games right now — no account needed. Sign in with Google to earn PMT and to play Ludo, 29, Call Bridge and more against real people.")}</p>
+        <ul className="mt-5 grid gap-3 text-sm text-white/85 sm:grid-cols-3">
+          <li className="flex items-center gap-2">
+            <Gamepad2 className="size-5 text-amber-300" /> {t("Free games, daily check-in")}
+          </li>
+          <li className="flex items-center gap-2">
+            <Trophy className="size-5 text-amber-300" /> {t("Leaderboards & weekly tournament")}
+          </li>
+          <li className="flex items-center gap-2">
+            <Swords className="size-5 text-amber-300" /> {t("Play with friends for PMT")}
+          </li>
+        </ul>
       </section>
-      <section className="px-4 pt-6 sm:px-8">
+
+      <section className="px-4 pt-8 sm:px-8">
+        <h2 className="mb-1 flex items-center gap-2 text-xl font-bold">
+          <Coins className="size-5 text-amber-500" /> {t("Free games")}
+        </h2>
+        <p className="mb-4 text-sm text-ink-500">{t("Play right now for fun — sign in to earn PMT for your scores.")}</p>
+        {arcade.data ? (
+          <FreeGamesGrid games={arcade.data.games} plays={popular.data?.plays} linkFor={(g) => ({ href: `/games/${g.id}/index.html` })} />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="aspect-[4/3]" />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section id="play-for-pmt" className="px-4 pt-10 sm:px-8">
+        <h2 className="mb-1 flex items-center gap-2 text-xl font-bold">
+          <Swords className="size-5 text-brand-500" /> {t("Play for PMT")}
+        </h2>
+        <p className="mb-4 text-sm text-ink-500">{t("Challenge real people. Tap a game and continue with Google to play.")}</p>
+        {games.error ? (
+          <ErrorState error={games.error} onRetry={games.reload} />
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {games.data
+              ? stakeGames.map((g) => <GameCard key={g.id} game={g} paused={config?.gamesEnabled === false} onSelect={() => navigate(`/play/${g.slug}`)} />)
+              : Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-64" />)}
+          </div>
+        )}
+      </section>
+
+      <section className="px-4 pt-10 sm:px-8">
         <a href="/creator-rewards" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-amber-300/60 bg-amber-50 p-5 text-amber-950 transition hover:shadow-md dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
           <span>
             <span className="block text-lg font-black">{t("🎁 Creator reward: 100,000 PMT")}</span>
@@ -87,15 +137,17 @@ export function SignedOutPage() {
           <span className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white">{t("How it works")}</span>
         </a>
       </section>
-      <section className="px-4 py-8 sm:px-8">
-        <h2 className="mb-1 flex items-center gap-2 text-xl font-bold">
-          <Coins className="size-5 text-amber-500" /> {t("Free games")}
-        </h2>
-        <p className="mb-4 text-sm text-ink-500">{t("Play right now for fun — sign in to earn PMT for your scores.")}</p>
-        {arcade.data && <FreeGamesGrid games={arcade.data.games} plays={popular.data?.plays} linkFor={(g) => ({ href: `/games/${g.id}/index.html` })} />}
-      </section>
-      <footer className="px-4 pb-8 text-center text-xs text-ink-400 sm:px-8">
+      <div className="px-4 pt-6 sm:px-8">
+        <AndroidAppBanner />
+      </div>
+      {devAuthEnabled && (
+        <section className="mx-auto max-w-md px-4 pt-6">
+          <DevIdentityPanel />
+        </section>
+      )}
+      <footer className="px-4 py-8 text-center text-xs text-ink-400 sm:px-8">
         <nav className="mb-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+          <a href="/download/" className="font-semibold text-emerald-600 hover:text-brand-600">{t('Android app')}</a>
           <a href="/token/" className="hover:text-brand-600">{t("PMT token")}</a>
           <a href="/transparency/" className="hover:text-brand-600">{t("Transparency")}</a>
           <a href="/whitepaper/" className="hover:text-brand-600">{t("Whitepaper")}</a>
@@ -106,6 +158,13 @@ export function SignedOutPage() {
         </nav>
         {t("Free to play. No purchase required. PMT does not have an established DEX market price yet.")}
       </footer>
+
+      {/* signing in keeps the address, so the player lands on the game they picked */}
+      <Modal open={signIn || !!slug} onClose={close} title={picked ? t('Sign in to play {game}', { game: t(picked.name) }) : t("Sign in")} size="sm">
+        <p className="mb-4 text-sm text-ink-500">{t("Continue with Google — it takes a few seconds. Your PMT, games and friends are kept in your account.")}</p>
+        {firebaseConfigured && <SignInCard />}
+        {devAuthEnabled && <DevIdentityPanel />}
+      </Modal>
     </div>
   );
 }

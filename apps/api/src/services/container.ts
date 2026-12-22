@@ -19,6 +19,7 @@ import { IntegrityService } from './integrity';
 import { LedgerService } from './ledger';
 import { MatchService } from './matches';
 import { NotificationService } from './notifications';
+import { fcmSender, parseServiceAccount, PushTokenService, type PushSender } from './push';
 import { PlayerService } from './players';
 import { RateLimiter, resolveRateLimits } from './rate-limit';
 import { SellService } from './sell';
@@ -43,6 +44,10 @@ export interface ContainerOptions {
   gameModules?: Record<string, GameModule<any>>;
   /** BNB Chain access; tests pass a fake */
   chain?: (env: Env) => ChainClient;
+  /** keeps background work (phone push) running after the response */
+  waitUntil?: (p: Promise<unknown>) => void;
+  /** phone push; tests pass a fake. Default: FCM when FCM_SERVICE_ACCOUNT is set */
+  push?: PushSender;
 }
 
 export function createServices(env: Env, meta: RequestMeta, opts: ContainerOptions) {
@@ -59,7 +64,10 @@ export function createServices(env: Env, meta: RequestMeta, opts: ContainerOptio
 
   const audit = new AuditService(db, meta, now);
   const settings = new SettingsService(db, production, now);
-  const notifications = new NotificationService(db, publisher, now);
+  const serviceAccount = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  const push = opts.push ?? (serviceAccount ? fcmSender(db, serviceAccount) : undefined);
+  const notifications = new NotificationService(db, publisher, now, push ? { send: push, defer: opts.waitUntil ?? ((p) => void p) } : undefined);
+  const pushTokens = new PushTokenService(db, now);
   const fraud = new FraudService(db, notifications, now);
   const ledger = new LedgerService(db, now);
   const games = new GameService(db, production, now, opts.gameModules);
@@ -106,6 +114,7 @@ export function createServices(env: Env, meta: RequestMeta, opts: ContainerOptio
     inbox,
     creators,
     notifications,
+    pushTokens,
     fraud,
     ledger,
     games,

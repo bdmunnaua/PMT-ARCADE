@@ -30,7 +30,7 @@ export default {
   /** Every 10 minutes: expire stale rooms (refund), alert on stuck matches, pay tournament prizes, purge old counters. */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const publisher = env.REALTIME ? new DurableObjectPublisher(env.REALTIME, (p) => ctx.waitUntil(p)) : new NoopPublisher();
-    const services = createServices(env, { requestId: `cron-${crypto.randomUUID()}`, ip: null, userAgent: 'cron', country: null }, { publisher });
+    const services = createServices(env, { requestId: `cron-${crypto.randomUUID()}`, ip: null, userAgent: 'cron', country: null }, { publisher, waitUntil: (p) => ctx.waitUntil(p) });
     const now = Date.now();
     const res = await services.matches.expireStale(now);
     // Aviator rounds that stopped progressing (engine evicted): refund open bets, close the round

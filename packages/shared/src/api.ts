@@ -196,6 +196,19 @@ export interface MatchDto {
 }
 
 /** What an invite link (pmtarcade.com/r/CODE) shows before the visitor signs in. Public. */
+/** someone you have played a real game with (bots are left out), newest first */
+export interface RecentPlayerDto {
+  userId: string;
+  username: string;
+  displayName: string;
+  playerNumber: number;
+  /** games played together */
+  games: number;
+  lastPlayedAt: number;
+  lastGameId: string;
+  lastGameName: string;
+}
+
 export interface InvitePreviewDto {
   code: string;
   matchId: string;

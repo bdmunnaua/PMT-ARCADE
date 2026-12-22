@@ -34,6 +34,24 @@
   transform-origin: top;
   pointer-events: none;
 }
+/* card table: a flatter view on phones so the far side of the felt stays readable */
+.slab.card-table-tilt {
+  --tilt: 14deg;
+}
+@media (min-width: 640px) {
+  .slab.card-table-tilt {
+    --tilt: 32deg;
+  }
+}
+/* carrom board: nearly flat on phones (aiming by touch is easier), tilted on bigger screens */
+.slab.carrom-tilt {
+  --tilt: 8deg;
+}
+@media (min-width: 640px) {
+  .slab.carrom-tilt {
+    --tilt: 22deg;
+  }
+}
 .preserve-3d {
   transform-style: preserve-3d;
 }

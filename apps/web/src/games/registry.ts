@@ -8,6 +8,7 @@ import type { ComponentType } from 'react';
 import { CallBridgeClient } from './call-bridge/CallBridgeClient';
 import { CarromClient } from './carrom/CarromClient';
 import { ChessClient } from './chess/ChessClient';
+import { HazariClient } from './hazari/HazariClient';
 import { LudoClient } from './ludo/LudoClient';
 import { TwentyNineClient } from './twenty-nine/TwentyNineClient';
 import type { GameClientProps } from './types';
@@ -20,4 +21,5 @@ export const GAME_CLIENTS: Record<string, ComponentType<GameClientProps>> = {
   'twenty-nine': TwentyNineClient,
   carrom: CarromClient,
   chess: ChessClient,
+  hazari: HazariClient,
 };

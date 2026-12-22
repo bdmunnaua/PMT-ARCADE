@@ -1,0 +1,7 @@
+# Security contact for pmtarcade.com (RFC 9116).
+# Found a security problem? Please write to us first and give us time to fix it.
+Contact: mailto:team@pmtarcade.com
+Expires: 2027-12-14T00:00:00Z
+Preferred-Languages: en, bn
+Canonical: https://pmtarcade.com/.well-known/security.txt
+Policy: https://pmtarcade.com/terms/

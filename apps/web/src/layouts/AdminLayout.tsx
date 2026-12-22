@@ -190,7 +190,7 @@ export function AdminLayout() {
           </aside>
         </div>
       )}
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-ink-200/70 bg-white/80 px-4 backdrop-blur sm:px-6 dark:border-ink-800 dark:bg-ink-950/80">
+      <header className="app-header sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-ink-200/70 bg-white/80 px-4 backdrop-blur sm:px-6 dark:border-ink-800 dark:bg-ink-950/80">
         <div className="flex items-center gap-2">
           <button className="rounded-xl p-2 text-ink-600 hover:bg-ink-100 lg:hidden dark:text-ink-300 dark:hover:bg-ink-800" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="size-5" />

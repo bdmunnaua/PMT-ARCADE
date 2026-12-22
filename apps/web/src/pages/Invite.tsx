@@ -54,7 +54,7 @@ export function InviteWelcomePage() {
   const x = preview.data;
   return (
     <div className="min-h-screen bg-gradient-to-b from-brand-50 to-white pb-10 dark:from-ink-950 dark:to-ink-950">
-      <header className="flex items-center justify-between px-4 py-3">
+      <header className="safe-top flex items-center justify-between px-4 py-3">
         <Logo compact />
         <div className="flex items-center gap-2">
           <LangToggle />

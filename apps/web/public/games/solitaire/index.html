@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Solitaire: Play Free Online, No Download | PMT Arcade</title>
+<!-- SEO -->
+<meta name="description" content="Solitaire: play classic Klondike solitaire free online. Tap or drag cards, build the four suits from Ace to King, undo any move and earn PMT. Works on phone and PC.">
+<link rel="canonical" href="https://pmtarcade.com/games/solitaire/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PMT Arcade">
+<meta property="og:title" content="Solitaire: Play Free Online, No Download | PMT Arcade">
+<meta property="og:description" content="Solitaire: play classic Klondike solitaire free online. Tap or drag cards, build the four suits from Ace to King, undo any move and earn PMT. Works on phone and PC.">
+<meta property="og:url" content="https://pmtarcade.com/games/solitaire/">
+<meta property="og:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Solitaire: Play Free Online, No Download | PMT Arcade">
+<meta name="twitter:description" content="Solitaire: play classic Klondike solitaire free online. Tap or drag cards, build the four suits from Ace to King, undo any move and earn PMT. Works on phone and PC.">
+<meta name="twitter:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Solitaire", "url": "https://pmtarcade.com/games/solitaire/", "description": "Solitaire: play classic Klondike solitaire free online. Tap or drag cards, build the four suits from Ace to King, undo any move and earn PMT. Works on phone and PC.", "genre": "Cards", "gamePlatform": ["Web browser", "Android", "iOS"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pmtarcade.com/arcade-assets/og-image.png", "publisher": {"@type": "Organization", "name": "PMT Arcade", "url": "https://pmtarcade.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Games", "item": "https://pmtarcade.com/"}, {"@type": "ListItem", "position": 2, "name": "Solitaire", "item": "https://pmtarcade.com/games/solitaire/"}]}</script>
+<!-- /SEO -->
+<link rel="icon" href="../../arcade-assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../arcade-assets/theme.css">
+<link rel="stylesheet" href="../sdk/sdk.css">
+<style>
+  body { --game-bg: radial-gradient(120% 80% at 50% 10%, #15803d 0%, #0f5a2e 50%, #072b17 100%); }
+  #wrap { position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; }
+  #table { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
+  .bar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px max(8px, env(safe-area-inset-bottom)); background: rgba(0,0,0,.28); border-top: 1px solid rgba(255,255,255,.08); }
+  .bar .info { flex: 1; font-weight: 700; font-size: .85rem; color: #d1fae5; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .btn { padding-left: 11px; padding-right: 11px; }
+  .card { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); perspective: 700px; cursor: pointer; will-change: transform;
+    transition: transform .28s cubic-bezier(.2,.8,.25,1); -webkit-tap-highlight-color: transparent; }
+  .card.drag { transition: none; }
+  .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .32s ease; }
+  .card.down .in { transform: rotateY(180deg); }
+  .f, .bk { position: absolute; inset: 0; border-radius: calc(var(--cw) * .12); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+  .f { background: linear-gradient(180deg, #ffffff, #f0eff5); color: #1e2233; box-shadow: 0 1px 3px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.14); }
+  .card.red .f { color: #d6264a; }
+  .bk { transform: rotateY(180deg); border: 2px solid #f8fafc; box-shadow: 0 1px 3px rgba(0,0,0,.45);
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.22) 0 18%, transparent 19%), repeating-linear-gradient(45deg, #b91c1c 0 4px, #991b1b 4px 8px); }
+  .ix { position: absolute; left: 7%; top: 3%; display: flex; align-items: baseline; gap: 1px; font-weight: 800; font-size: calc(var(--cw) * .4); line-height: 1; letter-spacing: -.05em; }
+  .ix i { font-style: normal; font-size: .8em; letter-spacing: 0; }
+  .pip { position: absolute; right: 7%; bottom: 5%; font-size: calc(var(--cw) * .62); line-height: 1; }
+  .face { position: absolute; left: 9%; bottom: 6%; font-weight: 800; font-size: calc(var(--cw) * .3); opacity: .55; }
+  .card.hint .f { box-shadow: 0 0 0 3px #facc15, 0 0 16px #facc15; }
+  .card.hint.down .bk { box-shadow: 0 0 0 3px #facc15, 0 0 16px #facc15; }
+  .card.shake .in { animation: shake .3s; }
+  .card.down.shake .in { animation: none; }
+  .card.hop .in { animation: hop .5s ease; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  @keyframes hop { 40% { transform: translateY(-14px) rotate(-6deg); } }
+  .slot { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .12); border: 2px solid rgba(255,255,255,.18);
+    background: rgba(0,0,0,.14); display: grid; place-items: center; color: rgba(255,255,255,.28); font-weight: 800; font-size: calc(var(--cw) * .45); }
+  .slot.stk { cursor: pointer; font-size: calc(var(--cw) * .5); }
+  .lvl { position: absolute; inset: 0; z-index: 18; display: grid; place-items: center; padding: 16px; background: rgba(3, 14, 8, .6); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  .lvl .rows { display: grid; gap: 6px; margin: 4px 0 18px; text-align: left; }
+  .lvl .rows div { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+  .lvl .rows b { color: #fde68a; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="wrap">
+  <div id="table"></div>
+  <div class="bar">
+    <div class="info" id="info">0:00</div>
+    <button class="btn btn-sm" id="undoB">↶ <span data-t="Undo">Undo</span></button>
+    <button class="btn btn-sm" id="hintB">💡 <span data-t="Hint">Hint</span></button>
+    <button class="btn btn-sm" id="quitB">🏳 <span data-t="Give up">Give up</span></button>
+  </div>
+</div></div>
+<script>window.ARCADE_BN = {
+  "Classic Klondike. Build every suit from Ace to King.": "ক্লাসিক ক্লনডাইক। প্রতিটি রঙের তাস টেক্কা থেকে সাহেব পর্যন্ত সাজান।",
+  "<b>Tap</b> a card to send it to the best place, or <b>drag</b> it yourself.": "তাসে <b>ট্যাপ</b> করলে সেরা জায়গায় চলে যায়, অথবা নিজে <b>টেনে</b> নিন।",
+  "Stack columns down in <b>alternating colours</b> (red on black). Only a King goes in an empty column.": "কলামে <b>রঙ বদলে</b> নিচের দিকে সাজান (কালোর ওপর লাল)। খালি কলামে শুধু সাহেব বসে।",
+  "Tap the deck to draw a card. +10 for each card sent home, +5 for useful moves.": "তাস তুলতে ডেকে ট্যাপ করুন। প্রতিটি তাস ঘরে পাঠালে +১০, কাজের চালে +৫।",
+  "Win a deal for a time bonus and play the next one. Your score keeps adding up.": "ডিল জিতলে সময় বোনাস, তারপর পরের ডিল। আপনার স্কোর যোগ হতেই থাকে।",
+  "Undo": "আনডু",
+  "Hint": "সংকেত",
+  "Give up": "হাল ছাড়ুন",
+  "Moves": "চাল",
+  "Time": "সময়",
+  "Deal": "ডিল",
+  "You won!": "আপনি জিতেছেন!",
+  "Win bonus": "জয়ের বোনাস",
+  "Time bonus": "সময় বোনাস",
+  "Next deal ▶": "পরের ডিল ▶",
+  "✓ Finish & save score": "✓ শেষ করে স্কোর রাখুন",
+  "No more moves": "আর চাল নেই",
+  "You can undo and try another way, or end the game and keep your score.": "আনডু করে অন্যভাবে চেষ্টা করতে পারেন, অথবা খেলা শেষ করে স্কোর রাখুন।",
+  "End game": "খেলা শেষ করুন",
+  "Keep playing": "খেলা চালিয়ে যান",
+  "End this game?": "খেলা শেষ করবেন?",
+  "Your score so far will be saved.": "এ পর্যন্ত আপনার স্কোর সংরক্ষিত হবে।",
+  "Deals won": "জেতা ডিল",
+  "Cards home": "ঘরে তাস",
+  "Well played!": "দারুণ খেলেছেন!",
+  "Game Over": "খেলা শেষ",
+  "No moves": "চাল নেই",
+  "Draw a card": "একটি তাস তুলুন"
+};</script>
+<script src="../../config.js"></script>
+<script src="../sdk/sdk.js"></script>
+<script>
+(() => {
+  const L = (s) => (document.documentElement.lang === 'bn' && window.ARCADE_BN[s]) || s;
+  const $ = (id) => document.getElementById(id);
+  const table = $('table'), stageEl = $('stage');
+  const SUITS = ['♠︎', '♥︎', '♦︎', '♣︎'], RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = L(e.dataset.t)));
+
+  // piles: 0 stock, 1 waste, 2-5 foundations, 6-12 tableau
+  const isF = (i) => i >= 2 && i <= 5, isT = (i) => i >= 6;
+  const red = (c) => c.s === 1 || c.s === 2;
+  const top = (p) => P[p][P[p].length - 1];
+  let P = [], cards = [], hist = [], moves = 0, dealNo = 0, wins = 0, homeDone = 0, totalMoves = 0;
+  let dealTok = 0, dealTime = 0, busy = true, won = false, lastT = 0, shownT = -1, drag = null, stuckShown = false;
+  const G = { cw: 50, ch: 71, g: 4, x0: 0, topY: 6, tabY: 90, dOff: 9, uOff: 21, H: 600 };
+
+  /* ---------- cards & slots ---------- */
+  const slots = [];
+  for (let i = 0; i < 13; i++) {
+    if (i === 1) { slots.push(null); continue; }
+    const s = document.createElement('div');
+    s.className = 'slot' + (i === 0 ? ' stk' : '');
+    s.textContent = i === 0 ? '↻' : isF(i) ? 'A' : 'K';
+    table.appendChild(s); slots[i] = s;
+  }
+  for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) {
+    const c = { s, r, up: false, x: 0, y: 0, z: 0 };
+    const e = document.createElement('div');
+    e.className = 'card down' + (red(c) ? ' red' : '');
+    e.innerHTML = `<div class="in"><div class="f"><span class="ix">${RANKS[r]}<i>${SUITS[s]}</i></span>${r > 10 ? `<span class="face">${RANKS[r]}</span>` : ''}<span class="pip">${SUITS[s]}</span></div><div class="bk"></div></div>`;
+    e._c = c; c.el = e; cards.push(c); table.appendChild(e);
+  }
+
+  /* ---------- layout ---------- */
+  const colX = (i) => G.x0 + i * (G.cw + G.g);
+  function layout() {
+    const W = table.clientWidth, H = table.clientHeight;
+    G.g = W < 520 ? 4 : 8;
+    G.cw = Math.floor(Math.max(30, Math.min((W - 8 * G.g) / 7, (H - 24) / (6.6 * 1.42), 96)));
+    G.ch = Math.round(G.cw * 1.42);
+    G.x0 = Math.round((W - (7 * G.cw + 6 * G.g)) / 2);
+    G.topY = 6; G.tabY = G.topY + G.ch + Math.max(10, G.g * 2); G.H = H;
+    G.dOff = Math.round(G.ch * 0.12); G.uOff = Math.round(G.ch * 0.3);
+    table.style.setProperty('--cw', G.cw + 'px'); table.style.setProperty('--ch', G.ch + 'px');
+    slots.forEach((s, i) => { if (s) { const [x, y] = basePos(i); s.style.transform = `translate(${x}px,${y}px)`; } });
+  }
+  function basePos(p) {
+    if (p === 0) return [colX(0), G.topY];
+    if (p === 1) return [colX(1), G.topY];
+    if (isF(p)) return [colX(p + 1), G.topY];
+    return [colX(p - 6), G.tabY];
+  }
+  function colOffsets(p) {
+    const col = P[p], nd = col.filter((c) => !c.up).length, nu = col.length - nd;
+    let d = G.dOff, u = G.uOff;
+    const avail = G.H - G.tabY - G.ch - 6;
+    if (nd * d + Math.max(0, nu - 1) * u > avail) {
+      u = Math.max(G.ch * 0.15, (avail - nd * d) / Math.max(1, nu - 1));
+      if (nd * d + Math.max(0, nu - 1) * u > avail) d = Math.max(3, (avail - (nu - 1) * u) / Math.max(1, nd));
+    }
+    return [d, u];
+  }
+  const setT = (c, x, y) => (c.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`);
+  function render(moved = []) {
+    for (let p = 0; p < 13; p++) {
+      const [bx, by] = basePos(p), col = P[p];
+      let y = by; const [d, u] = isT(p) ? colOffsets(p) : [0, 0];
+      col.forEach((c, i) => {
+        c.x = bx; c.y = y; c.z = (p === 0 ? 10 : p === 1 ? 100 : isF(p) ? 200 : 300) + i;
+        if (isT(p)) y += c.up ? u : d;
+        setT(c, c.x, c.y);
+        c.el.classList.toggle('down', !c.up);
+        if (!moved.includes(c)) c.el.style.zIndex = c.z;
+      });
+    }
+    moved.forEach((c, k) => (c.el.style.zIndex = 2000 + k));
+    if (moved.length) setTimeout(() => moved.forEach((c) => { if (!c.el.classList.contains('drag')) c.el.style.zIndex = c.z; }), 300);
+  }
+
+  /* ---------- rules ---------- */
+  function canF(c, f) { const t = top(f); return t ? t.s === c.s && t.r === c.r - 1 : c.r === 1; }
+  function canT(c, t) { const x = top(t); return x ? x.up && red(x) !== red(c) && x.r === c.r + 1 : c.r === 13; }
+  function legal(from, i, to) {
+    if (from === to) return false;
+    const run = P[from].slice(i);
+    if (!run.length || !run[0].up) return false;
+    if (isF(to)) return run.length === 1 && canF(run[0], to);
+    if (isT(to)) return canT(run[0], to);
+    return false;
+  }
+  const where = (c) => { for (let p = 0; p < 13; p++) { const i = P[p].indexOf(c); if (i >= 0) return { p, i }; } return null; };
+  const canAnyF = (c) => [2, 3, 4, 5].some((f) => canF(c, f));
+
+  /** useful moves, best first ({from,i,to} or {stock:true}); used for hints and "no more moves" */
+  function findMoves() {
+    const out = [];
+    for (let p = 6; p < 13; p++) if (P[p].length) for (let f = 2; f < 6; f++) if (canF(top(p), f)) out.push({ from: p, i: P[p].length - 1, to: f });
+    if (P[1].length) for (let f = 2; f < 6; f++) if (canF(top(1), f)) out.push({ from: 1, i: P[1].length - 1, to: f });
+    for (let p = 6; p < 13; p++) {
+      const col = P[p];
+      for (let i = 0; i < col.length; i++) {
+        if (!col[i].up) continue;
+        for (let q = 6; q < 13; q++) {
+          if (q === p || !canT(col[i], q)) continue;
+          const reveals = i > 0 && !col[i - 1].up, empties = i === 0 && P[q].length > 0, frees = i > 0 && col[i - 1].up && canAnyF(col[i - 1]);
+          if (reveals || empties || frees) out.push({ from: p, i, to: q });
+        }
+      }
+    }
+    if (P[1].length) for (let q = 6; q < 13; q++) if (canT(top(1), q)) { out.push({ from: 1, i: P[1].length - 1, to: q }); break; }
+    // with unlimited redeals every stock/waste card can come up
+    const pool = P[0].concat(P[1].slice(0, -1));
+    if (pool.some((c) => canAnyF(c) || [6, 7, 8, 9, 10, 11, 12].some((q) => canT(c, q)))) out.push({ stock: true });
+    return out;
+  }
+
+  /* ---------- moves ---------- */
+  function snap() { hist.push({ P: P.map((p) => p.slice()), up: cards.map((c) => c.up), score: Arcade.score, moves }); if (hist.length > 300) hist.shift(); }
+  const toStage = (x, y) => { const a = table.getBoundingClientRect(), b = stageEl.getBoundingClientRect(); return [a.left - b.left + x, a.top - b.top + y]; };
+  function float(pts, c) {
+    if (!pts) return;
+    const [x, y] = toStage(c.x + G.cw / 2, c.y + 4);
+    Arcade.floatText(x, y, (pts > 0 ? '+' : '') + pts, pts > 0 ? '#fde68a' : '#fca5a5');
+  }
+  function doMove(from, i, to, record = true) {
+    if (record) snap();
+    const run = P[from].splice(i);
+    P[to].push(...run);
+    moves++; totalMoves++;
+    let pts = 0;
+    if (isF(to) && !isF(from)) pts += 10;
+    if (from === 1 && isT(to)) pts += 5;
+    if (isF(from) && isT(to)) pts -= 15;
+    let flipped = null;
+    if (isT(from) && P[from].length && !top(from).up) { flipped = top(from); flipped.up = true; pts += 5; }
+    if (pts) Arcade.addScore(pts);
+    render(run);
+    if (isF(to)) { Arcade.sfx('pop', P[to].length); Arcade.vibrate(10); } else { Arcade.sfx('place'); Arcade.vibrate(6); }
+    if (flipped) setTimeout(() => Arcade.sfx('move'), 120);
+    setTimeout(() => float(pts, run[0]), 200);
+    after();
+  }
+  function drawStock() {
+    if (busy || !Arcade.playing) return;
+    if (!P[0].length && !P[1].length) return;
+    snap(); moves++; totalMoves++;
+    if (P[0].length) { const c = P[0].pop(); c.up = true; P[1].push(c); render([c]); Arcade.sfx('swap'); }
+    else { const back = P[1].reverse(); P[1] = []; back.forEach((c) => (c.up = false)); P[0] = back; render(); Arcade.sfx('whoosh'); }
+    Arcade.vibrate(5);
+    after();
+  }
+  function tapCard(from, i) {
+    const run = P[from].slice(i), c = run[0];
+    let to = -1;
+    if (run.length === 1 && !isF(from)) for (let f = 2; f < 6 && to < 0; f++) if (canF(c, f)) to = f;
+    if (to < 0) for (let q = 6; q < 13 && to < 0; q++) if (q !== from && P[q].length && canT(c, q)) to = q;
+    if (to < 0 && c.r === 13 && !(isT(from) && i === 0)) for (let q = 6; q < 13 && to < 0; q++) if (!P[q].length) to = q;
+    if (to < 0) { shake(run); Arcade.sfx('bad'); return; }
+    doMove(from, i, to);
+  }
+  function shake(run) { run.forEach((c) => { c.el.classList.remove('shake'); void c.el.offsetWidth; c.el.classList.add('shake'); }); }
+  function hud() {
+    $('info').textContent = `⏱ ${Math.floor(dealTime / 60)}:${String(Math.floor(dealTime % 60)).padStart(2, '0')} · ${L('Moves')} ${moves}`;
+    $('undoB').disabled = !hist.length || busy;
+    $('hintB').disabled = busy;
+  }
+  function after() {
+    hud();
+    if (P.slice(2, 6).every((f) => f.length === 13)) return win();
+    if (!P[0].length && !P[1].length && P.slice(6).every((col) => col.every((c) => c.up))) return autoFinish();
+    if (!findMoves().length) { if (!stuckShown) { stuckShown = true; setTimeout(stuck, 450); } } else stuckShown = false;
+  }
+  function autoFinish() {
+    busy = true; hud();
+    const tok = dealTok;
+    (function step() {
+      if (Arcade.state === 'over' || tok !== dealTok) return;
+      if (!Arcade.playing) { setTimeout(step, 200); return; }
+      let best = null;
+      for (let p = 6; p < 13; p++) if (P[p].length) { const c = top(p); for (let f = 2; f < 6; f++) if (canF(c, f) && (!best || c.r < best.c.r)) best = { p, f, c }; }
+      if (!best) { busy = false; hud(); return; }
+      const c = P[best.p].pop(); P[best.f].push(c); moves++; totalMoves++;
+      Arcade.addScore(10); render([c]); Arcade.sfx('pop', P[best.f].length);
+      if (P.slice(2, 6).every((f) => f.length === 13)) win(); else setTimeout(step, 110);
+    })();
+  }
+
+  /* ---------- panels ---------- */
+  function panel(html, btns) {
+    document.querySelectorAll('.lvl').forEach((x) => x.remove());
+    const o = document.createElement('div'); o.className = 'lvl';
+    o.innerHTML = `<div class="ag-panel" style="--c1:#16a34a;--c2:#b91c1c">${html}<div class="ag-actions">${btns.map((b, i) => `<button class="btn ${i ? '' : 'btn-primary btn-lg'}" data-i="${i}">${b[0]}</button>`).join('')}</div></div>`;
+    o.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (!Arcade.playing) return; Arcade.sfx('click'); o.remove(); btns[+b.dataset.i][1](); }));
+    stageEl.appendChild(o);
+  }
+  const closePanels = () => document.querySelectorAll('.lvl').forEach((x) => x.remove());
+  function win() {
+    if (won) return;
+    won = true; busy = true; wins++; homeDone += 52; hud();
+    const secs = dealTime, tb = Math.min(600, Math.max(0, Math.round(2 * (400 - secs))));
+    Arcade.addScore(100 + tb);
+    setTimeout(() => {
+      Arcade.sfx('level'); Arcade.confetti(120); Arcade.vibrate(40);
+      P.slice(2, 6).forEach((f, k) => f.forEach((c, i) => setTimeout(() => { c.el.classList.remove('hop'); void c.el.offsetWidth; c.el.classList.add('hop'); }, k * 80 + i * 25)));
+    }, 250);
+    setTimeout(() => panel(`<div class="ag-art" style="margin-bottom:10px">🏆</div><div class="ag-h">${L('You won!')}</div>
+      <div class="rows"><div><span>${L('Time')}</span><b>${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}</b></div><div><span>${L('Moves')}</span><b>${moves}</b></div>
+      <div><span>${L('Win bonus')}</span><b>+100</b></div><div><span>${L('Time bonus')}</span><b>+${tb}</b></div></div>`,
+      [[L('Next deal ▶'), deal], [L('✓ Finish & save score'), () => end(true)]]), 1100);
+  }
+  function stuck() {
+    if (!Arcade.playing || busy || won || findMoves().length) return;
+    Arcade.sfx('bad');
+    panel(`<div class="ag-h">${L('No more moves')}</div><div class="ag-sub">${L('You can undo and try another way, or end the game and keep your score.')}</div>`,
+      [[L('End game'), () => end(false)], ['↶ ' + L('Undo'), undo]]);
+  }
+  function end(isWin) {
+    busy = true; closePanels();
+    const home = homeDone + (won ? 0 : P.slice(2, 6).reduce((a, f) => a + f.length, 0));
+    Arcade.gameOver(Arcade.score, { title: isWin ? 'Well played!' : 'Game Over', win: isWin, stats: [['Deals won', wins], ['Cards home', home], ['Moves', totalMoves]], meta: { deals: dealNo, wins, home, moves: totalMoves } });
+  }
+  function undo() {
+    if (busy || !hist.length || !Arcade.playing) return;
+    const h = hist.pop();
+    P = h.P.map((p) => p.slice()); cards.forEach((c, i) => (c.up = h.up[i])); moves = h.moves;
+    Arcade.setScore(h.score); stuckShown = false;
+    Arcade.sfx('swap'); render(); hud();
+  }
+
+  /* ---------- deal ---------- */
+  function deal() {
+    closePanels();
+    const tok = ++dealTok;
+    dealNo++; won = false; busy = true; hist = []; moves = 0; dealTime = 0; stuckShown = false;
+    Arcade.setStat('d', 'Deal', String(dealNo));
+    const deck = cards.slice();
+    for (let i = deck.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    deck.forEach((c) => { c.up = false; c.el.classList.remove('hop', 'hint', 'shake'); });
+    P = Array.from({ length: 13 }, () => []);
+    layout();
+    // gather everything on the stock spot, then fly out
+    const [sx, sy] = basePos(0);
+    deck.forEach((c, k) => { c.el.style.transition = 'none'; setT(c, sx, sy); c.el.classList.add('down'); c.el.style.zIndex = k; });
+    void table.offsetWidth;
+    let k = 0;
+    const order = [];
+    for (let row = 0; row < 7; row++) for (let col = row; col < 7; col++) { const c = deck[k++]; P[6 + col].push(c); order.push(c); }
+    P[0] = deck.slice(k);
+    cards.forEach((c) => (c.el.style.transition = ''));
+    order.forEach((c, n) => (c.el.style.transitionDelay = n * 28 + 'ms'));
+    render();
+    Arcade.sfx('whoosh');
+    setTimeout(() => {
+      if (tok !== dealTok) return;
+      cards.forEach((c) => (c.el.style.transitionDelay = ''));
+      for (let p = 6; p < 13; p++) top(p).up = true;
+      render(); Arcade.sfx('swap');
+      busy = false; hud();
+    }, order.length * 28 + 320);
+    hud();
+  }
+
+  /* ---------- input ---------- */
+  const pt = (e) => { const r = table.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  table.addEventListener('pointerdown', (e) => {
+    if (!Arcade.playing || busy || drag) return;
+    const p = pt(e), el = e.target.closest('.card');
+    if (!el) { if (p.x >= colX(0) && p.x <= colX(0) + G.cw && p.y >= G.topY && p.y <= G.topY + G.ch) drawStock(); return; }
+    const c = el._c, w = where(c);
+    if (!w) return;
+    if (w.p === 0) { drawStock(); return; }
+    if (!c.up) return;
+    if ((w.p === 1 || isF(w.p)) && w.i !== P[w.p].length - 1) return;
+    e.preventDefault();
+    drag = { from: w.p, i: w.i, run: P[w.p].slice(w.i), sx: p.x, sy: p.y, dx: 0, dy: 0, moved: false, id: e.pointerId };
+    try { table.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+  });
+  table.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = pt(e); drag.dx = p.x - drag.sx; drag.dy = p.y - drag.sy;
+    if (!drag.moved) {
+      if (Math.hypot(drag.dx, drag.dy) < 8) return;
+      drag.moved = true;
+      drag.run.forEach((c, k) => { c.el.classList.add('drag'); c.el.style.zIndex = 3000 + k; });
+    }
+    drag.run.forEach((c) => setT(c, c.x + drag.dx, c.y + drag.dy));
+  });
+  function release(e, cancel) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    d.run.forEach((c) => c.el.classList.remove('drag'));
+    if (!Arcade.playing || busy) { render(); return; }
+    if (!d.moved) { if (!cancel) tapCard(d.from, d.i); return; }
+    // drop on the legal pile the card overlaps most
+    const x0 = d.run[0].x + d.dx, y0 = d.run[0].y + d.dy;
+    let best = -1, bestA = 0;
+    for (let q = 2; q < 13; q++) {
+      if (!legal(d.from, d.i, q)) continue;
+      let rx, ry, rw = G.cw, rh = G.ch;
+      if (isF(q)) [rx, ry] = basePos(q);
+      else { rx = colX(q - 6); ry = P[q].length ? top(q).y : G.tabY; rh = G.ch + 20; }
+      const ax = Math.min(x0 + G.cw, rx + rw) - Math.max(x0, rx), ay = Math.min(y0 + G.ch, ry + rh) - Math.max(y0, ry);
+      if (ax > 0 && ay > 0 && ax * ay > bestA) { bestA = ax * ay; best = q; }
+    }
+    if (best >= 0) doMove(d.from, d.i, best);
+    else { render(d.run); if (Math.hypot(d.dx, d.dy) > 30) Arcade.sfx('bad'); }
+  }
+  table.addEventListener('pointerup', (e) => release(e, false));
+  table.addEventListener('pointercancel', (e) => release(e, true));
+
+  $('undoB').onclick = () => undo();
+  $('hintB').onclick = () => {
+    if (!Arcade.playing || busy) return;
+    const m = findMoves()[0];
+    if (!m) { Arcade.sfx('bad'); const [x, y] = toStage(table.clientWidth / 2, G.tabY); Arcade.floatText(x, y, L('No moves'), '#fca5a5'); return; }
+    let hl;
+    if (m.stock) hl = P[0].length ? [top(0)] : [];
+    else hl = P[m.from].slice(m.i);
+    if (m.stock && !P[0].length) { const [x, y] = toStage(colX(0) + G.cw / 2, G.topY + G.ch / 2); Arcade.floatText(x, y, '↻', '#fde68a'); }
+    else if (m.stock) { const [x, y] = toStage(colX(0) + G.cw / 2, G.topY + G.ch + 8); Arcade.floatText(x, y, L('Draw a card'), '#fde68a'); }
+    Arcade.sfx('click');
+    hl.forEach((c) => { c.el.classList.add('hint'); setTimeout(() => c.el.classList.remove('hint'), 1200); });
+  };
+  $('quitB').onclick = () => {
+    if (!Arcade.playing || busy && !won) return;
+    if (won) { end(true); return; }
+    panel(`<div class="ag-h">${L('End this game?')}</div><div class="ag-sub">${L('Your score so far will be saved.')}</div>`, [[L('Keep playing'), () => {}], [L('End game'), () => end(false)]]);
+  };
+
+  new ResizeObserver(() => { if (!P.length) return; layout(); render(); }).observe(table);
+  function loop(ts) {
+    const dt = Math.min(0.1, (ts - (lastT || ts)) / 1000); lastT = ts;
+    if (Arcade.playing && !busy && !won) dealTime += dt;
+    const s = Math.floor(dealTime);
+    if (s !== shownT) { shownT = s; hud(); }
+    requestAnimationFrame(loop);
+  }
+
+  Arcade.init({
+    id: 'solitaire',
+    subtitle: 'Classic Klondike. Build every suit from Ace to King.',
+    howTo: ['<b>Tap</b> a card to send it to the best place, or <b>drag</b> it yourself.', 'Stack columns down in <b>alternating colours</b> (red on black). Only a King goes in an empty column.', 'Tap the deck to draw a card. +10 for each card sent home, +5 for useful moves.', 'Win a deal for a time bonus and play the next one. Your score keeps adding up.'],
+    onStart() { dealNo = 0; wins = 0; homeDone = 0; totalMoves = 0; drag = null; deal(); },
+  });
+  deal();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

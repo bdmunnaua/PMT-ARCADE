@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tile Match: Play Free Online, No Download | PMT Arcade</title>
+<!-- SEO -->
+<meta name="description" content="Tile Match: free triple tile matching puzzle online. Tap tiles into the tray, match 3 of a kind and clear the board. Mango, fish and rickshaw tiles, endless levels, earn PMT.">
+<link rel="canonical" href="https://pmtarcade.com/games/tile-match/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PMT Arcade">
+<meta property="og:title" content="Tile Match: Play Free Online, No Download | PMT Arcade">
+<meta property="og:description" content="Tile Match: free triple tile matching puzzle online. Tap tiles into the tray, match 3 of a kind and clear the board. Mango, fish and rickshaw tiles, endless levels, earn PMT.">
+<meta property="og:url" content="https://pmtarcade.com/games/tile-match/">
+<meta property="og:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tile Match: Play Free Online, No Download | PMT Arcade">
+<meta name="twitter:description" content="Tile Match: free triple tile matching puzzle online. Tap tiles into the tray, match 3 of a kind and clear the board. Mango, fish and rickshaw tiles, endless levels, earn PMT.">
+<meta name="twitter:image" content="https://pmtarcade.com/arcade-assets/og-image.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Tile Match", "url": "https://pmtarcade.com/games/tile-match/", "description": "Tile Match: free triple tile matching puzzle online. Tap tiles into the tray, match 3 of a kind and clear the board. Mango, fish and rickshaw tiles, endless levels, earn PMT.", "genre": "Puzzle", "gamePlatform": ["Web browser", "Android", "iOS"], "applicationCategory": "Game", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://pmtarcade.com/arcade-assets/og-image.png", "publisher": {"@type": "Organization", "name": "PMT Arcade", "url": "https://pmtarcade.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Games", "item": "https://pmtarcade.com/"}, {"@type": "ListItem", "position": 2, "name": "Tile Match", "item": "https://pmtarcade.com/games/tile-match/"}]}</script>
+<!-- /SEO -->
+<link rel="icon" href="../../arcade-assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../arcade-assets/theme.css">
+<link rel="stylesheet" href="../sdk/sdk.css">
+<style>
+  body { --game-bg: radial-gradient(120% 85% at 50% 0%, #1f6f5c 0%, #0f3b3a 55%, #071c1f 100%); }
+  #game { position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; align-items: center; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+  .hud { width: min(100%, 520px); display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .hud .lv { padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); white-space: nowrap; font-size: .9rem; }
+  .hud .tm { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; font-size: .9rem; color: #d1fae5; }
+  .prog { flex: 1; height: 10px; border-radius: 99px; background: rgba(0,0,0,.35); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+  .prog i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #facc15, #fb923c); transition: width .3s ease; }
+  #board { flex: 1 1 auto; width: 100%; min-height: 0; }
+  #tray { flex: 0 0 auto; width: min(100%, 500px); padding: 7px; border-radius: 18px; display: flex; justify-content: center; gap: 0;
+    background: linear-gradient(180deg, #7c4a21, #5b3415); box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 6px 0 #3b2109, 0 10px 22px rgba(0,0,0,.45); transition: box-shadow .2s; }
+  #tray.warn { box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 6px 0 #3b2109, 0 0 0 3px #ef4444, 0 0 24px #ef4444; }
+  .slot { width: var(--ss, 44px); height: var(--ss, 44px); padding: 2px; }
+  .slot::before { content: ''; display: block; width: 100%; height: 100%; border-radius: 22%; background: rgba(0,0,0,.28); box-shadow: inset 0 2px 4px rgba(0,0,0,.45); }
+  .bar { flex: 0 0 auto; display: flex; gap: 12px; justify-content: center; }
+  .boost { position: relative; display: flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: 16px; font-weight: 800; font-size: .95rem; color: #fff; border: 0; cursor: pointer;
+    background: linear-gradient(180deg, #a78bfa, #7c3aed); box-shadow: 0 4px 0 #4c1d95, 0 8px 16px rgba(0,0,0,.35); transition: transform .1s, filter .2s; }
+  .boost.sh { background: linear-gradient(180deg, #38bdf8, #0284c7); box-shadow: 0 4px 0 #075985, 0 8px 16px rgba(0,0,0,.35); }
+  .boost:active { transform: translateY(3px); }
+  .boost:disabled { filter: grayscale(1) brightness(.65); cursor: default; }
+  .boost em { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; border-radius: 10px; background: #ef4444; font-style: normal; font-size: .75rem; display: grid; place-items: center; border: 2px solid #fff; }
+  #field { position: absolute; inset: 0; pointer-events: none; }
+  .tile { position: absolute; left: 0; top: 0; width: var(--ts); height: var(--ts); transform-origin: 0 0; pointer-events: auto; cursor: pointer;
+    transition: transform .24s cubic-bezier(.2,.85,.25,1.05), opacity .3s; will-change: transform; -webkit-tap-highlight-color: transparent; }
+  .tile i { position: absolute; inset: 3%; border-radius: 18%; display: grid; place-items: center; font-style: normal; line-height: 1; font-size: calc(var(--ts) * .56);
+    background: linear-gradient(180deg, #fffdf5, #f4e4c1); box-shadow: inset 0 2px 0 #fff, 0 calc(var(--ts) * .07) 0 #b4874a, 0 calc(var(--ts) * .1) calc(var(--ts) * .14) rgba(0,0,0,.5); }
+  .tile i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(12,24,28,.6); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .tile.dim i::after { opacity: 1; }
+  .tile.dim { cursor: default; }
+  .tile.pop i { animation: pop .32s ease-in forwards; }
+  .tile.flip i { animation: flip .4s ease; }
+  .tile.shake i { animation: shake .3s; }
+  .tile.in { opacity: 0; }
+  @keyframes pop { 30% { transform: scale(1.22); filter: brightness(1.4); } 100% { transform: scale(0); opacity: 0; } }
+  @keyframes flip { 50% { transform: scaleX(0); } }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .lvl { position: absolute; inset: 0; z-index: 18; display: grid; place-items: center; padding: 16px; background: rgba(4, 14, 16, .62); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  .lvl .rows { display: grid; gap: 6px; margin: 4px 0 18px; text-align: left; }
+  .lvl .rows div { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.05); }
+  .lvl .rows b { color: #fde68a; }
+  .stars { font-size: 2rem; letter-spacing: 6px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="game">
+  <div class="hud"><span class="lv" id="lvT">Level 1</span><div class="prog"><i id="prog"></i></div><span class="tm" id="tmT">0:00</span></div>
+  <div id="board"></div>
+  <div id="tray"></div>
+  <div class="bar">
+    <button class="boost" id="undoB">↶ <span data-t="Undo">Undo</span><em id="undoN">1</em></button>
+    <button class="boost sh" id="shufB">🔀 <span data-t="Shuffle">Shuffle</span><em id="shufN">1</em></button>
+  </div>
+  <div id="field"></div>
+</div></div>
+<script>window.ARCADE_BN = {
+  "Tap tiles, match 3 of a kind, clear the board.": "টাইলে ট্যাপ করুন, একই রকম ৩টি মেলান, বোর্ড খালি করুন।",
+  "<b>Tap</b> a bright (uncovered) tile to move it into the tray.": "উজ্জ্বল (খোলা) টাইলে <b>ট্যাপ</b> করলে সেটি ট্রেতে যায়।",
+  "<b>3 identical</b> tiles in the tray vanish. Clear the board to win the level.": "ট্রেতে <b>একই রকম ৩টি</b> টাইল হলে মিলিয়ে যায়। বোর্ড খালি করলে লেভেল পার।",
+  "The tray holds 7 tiles. If it fills up, the game is over!": "ট্রেতে ৭টি টাইল ধরে। ভরে গেলে খেলা শেষ!",
+  "Fast triples give <b>combo</b> points. Each level has 1 undo and 1 shuffle.": "দ্রুত মেলালে <b>কম্বো</b> পয়েন্ট। প্রতি লেভেলে ১টি আনডু আর ১টি শাফল।",
+  "Level": "লেভেল",
+  "Levels": "লেভেল",
+  "Undo": "আনডু",
+  "Shuffle": "শাফল",
+  "Level complete!": "লেভেল পার!",
+  "Triples": "ট্রিপল",
+  "Time": "সময়",
+  "Clear bonus": "লেভেল বোনাস",
+  "Time bonus": "সময় বোনাস",
+  "Next level ▶": "পরের লেভেল ▶",
+  "✓ Finish & save score": "✓ শেষ করে স্কোর রাখুন",
+  "Tray full!": "ট্রে ভরে গেছে!",
+  "Combo": "কম্বো",
+  "Covered!": "ঢাকা আছে!",
+  "Shuffled!": "এলোমেলো হলো!",
+  "Well played!": "দারুণ খেলেছেন!"
+};</script>
+<script src="../../config.js"></script>
+<script src="../sdk/sdk.js"></script>
+<script>
+(() => {
+  const ICONS = ['🥭', '🐟', '🛺', '🍉', '🍌', '🍇', '🍓', '🥥', '🌶️', '🍬', '🍭', '🧁', '🍩', '🐯', '⛵', '🍚', '🌺', '🍋', '🍒', '🍍', '☕', '🌽'];
+  const L = (s) => (document.documentElement.lang === 'bn' && window.ARCADE_BN[s]) || s;
+  const $ = (id) => document.getElementById(id);
+  const game = $('game'), boardEl = $('board'), trayEl = $('tray'), field = $('field');
+  const rnd = (n) => (Math.random() * n) | 0;
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = L(e.dataset.t)));
+  for (let i = 0; i < 7; i++) trayEl.appendChild(Object.assign(document.createElement('div'), { className: 'slot' }));
+
+  let tiles = [], tray = [], icons = [], level = 1, levelTime = 0, lastMoved = null, undos = 1, shuffles = 1;
+  let busy = false, combo = 0, lastTripleT = -99, triples = 0, levelTriples = 0, levelsDone = 0, nTiles = 0, lastT = 0, tmShown = -1;
+  let TS = 48, SS = 44;
+  const geo = { bx: 0, by: 0, tx: 0, ty: 0 };
+
+  /* ---------- covering: a higher tile overlapping by any amount covers a lower one ---------- */
+  const covers = (o, t) => o.z > t.z && Math.abs(o.x - t.x) < 2 && Math.abs(o.y - t.y) < 2;
+  const onBoard = () => tiles.filter((t) => t.st === 'board');
+  const covered = (t, live) => live.some((o) => o !== t && covers(o, t));
+
+  /* ---------- level generation ---------- */
+  function genPositions(n, layers, shape) {
+    const w = []; let sw = 0;
+    for (let z = 0; z < layers; z++) { w.push(layers - z + (z ? 0 : 1)); sw += w[z]; }
+    const pos = [];
+    const dist = (dx, dy) => shape === 0 ? Math.hypot(dx, dy) : shape === 1 ? Math.abs(dx) + Math.abs(dy) * 0.9 : Math.max(Math.abs(dx), Math.abs(dy) * 1.1);
+    for (let z = 0; z < layers; z++) {
+      const off = z % 2, cols = 7 - off, rows = 8 - off;
+      let want = Math.round((n * w[z]) / sw) + (z === 0 ? 2 : 0);
+      const cands = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < Math.ceil(cols / 2); c++) {
+        const x = off + 2 * c, y = off + 2 * r, mx = off + 2 * (cols - 1 - c);
+        const cells = x === mx ? [[x, y]] : [[x, y], [mx, y]];
+        if (z > 0 && !cells.every(([cx, cy]) => pos.some((p) => p.z === z - 1 && Math.abs(p.x - cx) < 2 && Math.abs(p.y - cy) < 2))) continue;
+        cands.push({ cells, d: dist((x - 6) / 6, (y - 7) / 7) + Math.random() * 0.45 });
+      }
+      cands.sort((a, b) => a.d - b.d);
+      for (const cd of cands) { if (want <= 0) break; cd.cells.forEach(([x, y]) => pos.push({ x, y, z })); want -= cd.cells.length; }
+    }
+    n = Math.min(n, pos.length - (pos.length % 3));
+    while (pos.length > n) { // trim from the top layer (never leaves anything uncoverable)
+      const top = Math.max(...pos.map((p) => p.z)), idx = pos.map((p, i) => (p.z === top ? i : -1)).filter((i) => i >= 0);
+      pos.splice(idx[rnd(idx.length)], 1);
+    }
+    return pos;
+  }
+  /* Give tiles their icons so the board is always solvable: simulate a legal removal order
+     (always a free tile), then lay the icons out along that order in small groups of whole
+     triples. Following that order never puts more than 6 tiles in the tray. Tiles already in the
+     tray are completed first (used by Shuffle). */
+  function plan(board, trayTiles, chunk) {
+    const live = board.slice(), order = [];
+    while (live.length) {
+      const free = live.filter((t) => !covered(t, live));
+      const t = free[rnd(free.length)]; order.push(t); live.splice(live.indexOf(t), 1);
+    }
+    const cnt = {}, tc = {};
+    board.forEach((t) => (cnt[t.k] = (cnt[t.k] || 0) + 1));
+    trayTiles.forEach((t) => (tc[t.k] = (tc[t.k] || 0) + 1));
+    const seq = [];
+    Object.keys(tc).filter((k) => tc[k] === 2).forEach((k) => { seq.push(+k); cnt[k]--; });
+    Object.keys(tc).filter((k) => tc[k] === 1).forEach((k) => { seq.push(+k, +k); cnt[k] -= 2; });
+    const trip = [];
+    for (const k in cnt) for (let i = 0; i + 3 <= cnt[k]; i += 3) trip.push(+k);
+    shuffle(trip);
+    const per = chunk / 3;
+    for (let i = 0; i < trip.length; i += per) {
+      const blk = []; trip.slice(i, i + per).forEach((k) => blk.push(k, k, k));
+      seq.push(...shuffle(blk));
+    }
+    order.forEach((t, i) => (t.k = seq[i]));
+    return order;
+  }
+
+  function newLevel(lv) {
+    level = lv; levelTime = 0; tmShown = -1; lastMoved = null; undos = 1; shuffles = 1; busy = false; combo = 0; lastTripleT = -99; levelTriples = 0;
+    document.querySelectorAll('.lvl').forEach((x) => x.remove());
+    const nTrip = Math.min(10 + 3 * lv, 42), kinds = Math.min(ICONS.length, 4 + lv), layers = Math.min(2 + Math.floor(lv / 2), 6);
+    icons = shuffle(ICONS.slice()).slice(0, kinds);
+    const pos = genPositions(nTrip * 3, layers, lv % 3);
+    field.innerHTML = ''; tray = [];
+    tiles = pos.map((p, i) => ({ id: i, x: p.x, y: p.y, z: p.z, k: Math.floor(i / 3) % kinds, st: 'board', el: null }));
+    plan(tiles, [], lv <= 3 ? 6 : 9);
+    nTiles = tiles.length;
+    tiles.forEach((t) => {
+      const e = document.createElement('div'); e.className = 'tile in'; e.innerHTML = `<i>${icons[t.k]}</i>`; e._t = t; t.el = e; field.appendChild(e);
+    });
+    layout();
+    // drop-in entrance
+    tiles.forEach((t) => { const [x, y] = boardXY(t); t.el.style.transition = 'none'; place(t, x, y - 60 - t.z * 30, 1); });
+    void field.offsetWidth;
+    tiles.forEach((t) => {
+      t.el.style.transition = ''; t.el.style.transitionDelay = (t.z * 90 + rnd(120)) + 'ms';
+      t.el.classList.remove('in');
+      const [x, y] = boardXY(t); place(t, x, y, 1);
+    });
+    setTimeout(() => tiles.forEach((t) => (t.el.style.transitionDelay = '')), 900);
+    updateDim(); hud();
+    Arcade.setStat('lv', 'Level', String(level));
+  }
+
+  /* ---------- layout & rendering ---------- */
+  function layout() {
+    const g = game.getBoundingClientRect(), b = boardEl.getBoundingClientRect();
+    let minX = 99, maxX = -99, minY = 99, maxY = -99, maxZ = 0;
+    tiles.forEach((t) => { minX = Math.min(minX, t.x); maxX = Math.max(maxX, t.x); minY = Math.min(minY, t.y); maxY = Math.max(maxY, t.y); maxZ = Math.max(maxZ, t.z); });
+    if (minX > maxX) { minX = minY = 0; maxX = 12; maxY = 14; }
+    const wU = (maxX - minX + 2) / 2, hU = (maxY - minY + 2) / 2 + 0.15;
+    TS = Math.max(24, Math.floor(Math.min(b.width / Math.max(wU, 6.6), b.height / Math.max(hU + maxZ * 0.06, 7.4), 74)));
+    SS = Math.floor(Math.min((Math.min(g.width - 20, 500) - 14) / 7, 62));
+    game.style.setProperty('--ss', SS + 'px'); field.style.setProperty('--ts', TS + 'px');
+    geo.bx = b.left - g.left + (b.width - wU * TS) / 2 - (minX * TS) / 2;
+    geo.by = b.top - g.top + (b.height - hU * TS) / 2 - (minY * TS) / 2 + maxZ * TS * 0.06;
+    const s0 = trayEl.firstChild.getBoundingClientRect();
+    geo.tx = s0.left - g.left; geo.ty = s0.top - g.top;
+  }
+  const boardXY = (t) => [geo.bx + (t.x * TS) / 2, geo.by + (t.y * TS) / 2 - t.z * TS * 0.06];
+  const place = (t, x, y, s) => (t.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${s})`);
+  function renderBoard() {
+    tiles.forEach((t) => { if (t.st !== 'board') return; const [x, y] = boardXY(t); place(t, x, y, 1); t.el.style.zIndex = 10 + t.z * 20 + t.y; });
+  }
+  function renderTray() {
+    tray.forEach((t, i) => { place(t, geo.tx + i * SS, geo.ty, SS / TS); t.el.style.zIndex = 400 + i; });
+    trayEl.classList.toggle('warn', tray.length >= 6);
+  }
+  function updateDim() { const live = onBoard(); live.forEach((t) => t.el.classList.toggle('dim', covered(t, live))); }
+  function hud() {
+    $('lvT').textContent = L('Level') + ' ' + level;
+    const left = tiles.filter((t) => t.st !== 'gone').length;
+    $('prog').style.width = (100 * (1 - left / Math.max(1, nTiles))) + '%';
+    $('undoN').textContent = undos; $('shufN').textContent = shuffles;
+    $('undoB').disabled = !undos || !lastMoved || lastMoved.st !== 'tray' || busy;
+    $('shufB').disabled = !shuffles || busy;
+  }
+  const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+  /* ---------- play ---------- */
+  function tap(t) {
+    if (!Arcade.playing || busy || t.st !== 'board') return;
+    const live = onBoard();
+    if (covered(t, live)) { t.el.classList.remove('shake'); void t.el.offsetWidth; t.el.classList.add('shake'); Arcade.sfx('bad'); return; }
+    if (tray.length >= 7) return;
+    t.st = 'tray'; t.el.classList.remove('dim');
+    let at = -1;
+    for (let j = tray.length - 1; j >= 0; j--) if (tray[j].k === t.k) { at = j; break; }
+    if (at < 0) tray.push(t); else tray.splice(at + 1, 0, t);
+    lastMoved = t;
+    Arcade.sfx('move'); Arcade.vibrate(8);
+    renderTray();
+    const same = tray.filter((x) => x.k === t.k);
+    if (same.length >= 3) {
+      const slot = tray.indexOf(same[1]);
+      same.forEach((x) => { tray.splice(tray.indexOf(x), 1); x.st = 'gone'; });
+      lastMoved = null;
+      matched(same, slot);
+    } else if (tray.length >= 7) lose();
+    updateDim(); hud();
+    if (!tiles.some((x) => x.st !== 'gone')) { busy = true; hud(); setTimeout(levelDone, 520); }
+  }
+  function matched(three, slot) {
+    triples++; levelTriples++;
+    combo = levelTime - lastTripleT < 4 ? combo + 1 : 1; lastTripleT = levelTime;
+    const pts = 10 + 5 * Math.min(combo - 1, 4);
+    Arcade.addScore(pts);
+    setTimeout(() => {
+      three.forEach((x) => x.el.classList.add('pop'));
+      Arcade.sfx('pop', Math.min(combo, 8) * 2); Arcade.vibrate(18);
+      const px = geo.tx + slot * SS + SS / 2, py = geo.ty - 6;
+      Arcade.floatText(px, py, '+' + pts, '#fde68a');
+      if (combo > 1) { Arcade.sfx('combo', combo); Arcade.floatText(game.clientWidth / 2, geo.ty - 46, L('Combo') + ' ×' + combo, '#a7f3d0'); }
+      renderTray();
+      setTimeout(() => three.forEach((x) => x.el.remove()), 340);
+    }, 230);
+  }
+  function lose() {
+    busy = true;
+    setTimeout(() => {
+      Arcade.sfx('hit'); Arcade.vibrate(80);
+      tray.forEach((t) => { t.el.classList.remove('shake'); void t.el.offsetWidth; t.el.classList.add('shake'); });
+    }, 250);
+    setTimeout(() => Arcade.gameOver(Arcade.score, {
+      title: 'Tray full!', stats: [['Level', level], ['Triples', triples], ['Levels', levelsDone]],
+      meta: { level, levels: levelsDone, triples },
+    }), 1100);
+  }
+  function levelDone() {
+    const secs = levelTime, par = nTiles * 1.5;
+    const tBonus = Math.max(0, Math.round((par - secs) * 2)), cBonus = 50 + 25 * level;
+    Arcade.addScore(tBonus + cBonus);
+    levelsDone++;
+    Arcade.sfx('level'); Arcade.confetti(80); Arcade.vibrate(30);
+    const stars = secs < par * 0.6 ? 3 : secs < par ? 2 : 1;
+    const o = document.createElement('div'); o.className = 'lvl';
+    o.innerHTML = `<div class="ag-panel" style="--c1:#10b981;--c2:#f59e0b"><div class="stars">${'⭐'.repeat(stars)}${'<span style="opacity:.25">⭐</span>'.repeat(3 - stars)}</div>
+      <div class="ag-h">${L('Level complete!')}</div>
+      <div class="rows"><div><span>${L('Triples')}</span><b>${levelTriples}</b></div><div><span>${L('Time')}</span><b>${fmtT(secs)}</b></div>
+      <div><span>${L('Clear bonus')}</span><b>+${cBonus}</b></div><div><span>${L('Time bonus')}</span><b>+${tBonus}</b></div></div>
+      <div class="ag-actions"><button class="btn btn-primary btn-lg" data-next>${L('Next level ▶')}</button><button class="btn" data-fin>${L('✓ Finish & save score')}</button></div></div>`;
+    $('stage').appendChild(o);
+    o.querySelector('[data-next]').onclick = () => { Arcade.sfx('click'); if (Arcade.playing) newLevel(level + 1); };
+    o.querySelector('[data-fin]').onclick = () => {
+      if (!Arcade.playing) return;
+      o.remove();
+      Arcade.gameOver(Arcade.score, { title: 'Well played!', win: true, stats: [['Levels', levelsDone], ['Triples', triples]], meta: { level, levels: levelsDone, triples } });
+    };
+  }
+
+  $('undoB').onclick = () => {
+    if (!Arcade.playing || busy || !undos || !lastMoved || lastMoved.st !== 'tray') return;
+    const t = lastMoved; lastMoved = null; undos--;
+    tray.splice(tray.indexOf(t), 1); t.st = 'board';
+    Arcade.sfx('swap'); Arcade.vibrate(10);
+    renderBoard(); renderTray(); updateDim(); hud();
+  };
+  $('shufB').onclick = () => {
+    if (!Arcade.playing || busy || !shuffles) return;
+    shuffles--; lastMoved = null;
+    const live = onBoard();
+    plan(live, tray, level <= 3 ? 6 : 9);
+    Arcade.sfx('whoosh'); Arcade.vibrate(15);
+    live.forEach((t) => {
+      t.el.classList.remove('flip'); void t.el.offsetWidth; t.el.classList.add('flip');
+      setTimeout(() => (t.el.firstChild.textContent = icons[t.k]), 200);
+    });
+    Arcade.floatText(game.clientWidth / 2, boardEl.offsetTop + boardEl.clientHeight / 2, L('Shuffled!'), '#bae6fd');
+    hud();
+  };
+  field.addEventListener('pointerdown', (e) => { const el = e.target.closest('.tile'); if (el && el._t) { e.preventDefault(); tap(el._t); } });
+
+  new ResizeObserver(() => { if (!tiles.length) return; layout(); renderBoard(); renderTray(); }).observe(game);
+
+  function loop(ts) {
+    const dt = Math.min(0.1, (ts - (lastT || ts)) / 1000); lastT = ts;
+    if (Arcade.playing && !busy) levelTime += dt;
+    const s = Math.floor(levelTime);
+    if (s !== tmShown) { tmShown = s; $('tmT').textContent = fmtT(s); }
+    requestAnimationFrame(loop);
+  }
+
+  Arcade.init({
+    id: 'tile-match',
+    subtitle: 'Tap tiles, match 3 of a kind, clear the board.',
+    howTo: ['<b>Tap</b> a bright (uncovered) tile to move it into the tray.', '<b>3 identical</b> tiles in the tray vanish. Clear the board to win the level.', 'The tray holds 7 tiles. If it fills up, the game is over!', 'Fast triples give <b>combo</b> points. Each level has 1 undo and 1 shuffle.'],
+    onStart() { triples = 0; levelsDone = 0; newLevel(1); },
+  });
+  newLevel(1);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

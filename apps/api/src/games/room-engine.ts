@@ -111,7 +111,7 @@ export class RoomEngine<S> {
         fx.persist.push({ type: 'RESULT_REJECTED', payload: { outcome: result.outcome, reason: check.reason } });
       }
     }
-    this.pushViews(fx, now);
+    if (!result.quiet || result.outcome) this.pushViews(fx, now);
   }
 
   connect(userId: string, now: number): EngineEffects {

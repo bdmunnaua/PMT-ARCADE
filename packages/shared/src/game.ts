@@ -62,6 +62,8 @@ export interface ModuleResult<TState> {
    * When it fires, the room calls `handleTimeout` (e.g. auto-play for an idle player, chess flag).
    */
   timerAt?: number | null;
+  /** nothing a player sees in their view changed: send only `broadcast`/`send` (e.g. live aim), not every view again */
+  quiet?: boolean;
 }
 
 export type ResultValidation = { valid: true; proof: string } | { valid: false; reason: string };

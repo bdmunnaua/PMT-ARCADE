@@ -4,6 +4,7 @@
  */
 import {
   type InvitePreviewDto,
+  type RecentPlayerDto,
   ACTIVE_MATCH_STATUSES,
   formatTokens,
   isTerminal,
@@ -284,6 +285,59 @@ export class MatchService {
       });
     }
     return { match, created: true, otherUserIds: others };
+  }
+
+  /** People this player has played real games with — the "play again with friends" list. */
+  async recentPlayers(userId: string, limit = 20): Promise<RecentPlayerDto[]> {
+    const rows = await this.repo.recentPlayers(userId, limit);
+    return rows.map((r) => ({
+      userId: r.user_id,
+      username: r.username,
+      displayName: r.display_name,
+      playerNumber: r.player_number,
+      games: r.games,
+      lastPlayedAt: r.last_at,
+      lastGameId: r.last_game_id,
+      lastGameName: r.last_game_name,
+    }));
+  }
+
+  /**
+   * Invites people from the player's recent-players list to the private room they are waiting in:
+   * an in-app notification plus a live pop-up with a one-tap join. Only people you have played
+   * with can be invited (no spamming strangers), and the same person is asked at most once a minute.
+   */
+  async invite(user: UserRecord, matchId: string, userIds: string[]): Promise<{ sent: string[] }> {
+    const match = await this.repo.find(matchId);
+    if (!match) throw notFound('Match');
+    const seated = await this.repo.players(matchId);
+    if (!seated.some((p) => p.user_id === user.id)) throw new AppError('FORBIDDEN', 'Only players in this room can invite friends.');
+    if (match.status !== 'WAITING_FOR_OPPONENT' || match.player_count >= match.max_players) throw invalidState('This room is not waiting for players.');
+    if (match.visibility !== 'PRIVATE' || !match.join_code) throw invalidState('Friends can only be invited to private rooms.');
+    const known = new Set((await this.repo.recentPlayers(user.id, 100)).map((r) => r.user_id));
+    const targets = [...new Set(userIds)].filter((id) => !seated.some((p) => p.user_id === id));
+    if (targets.some((id) => !known.has(id))) throw new AppError('FORBIDDEN', 'You can only invite people you have played with.');
+
+    const link = `/r/${match.join_code}`;
+    const gameName = (await this.repo.gameNames([match.game_id])).get(match.game_id) ?? 'a game';
+    const since = this.now() - 60_000;
+    const sent: string[] = [];
+    for (const id of targets) {
+      const recent = await first<{ n: number }>(this.db, "SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND type = 'MATCH_INVITE' AND link = ? AND created_at > ?", id, link, since);
+      if (recent?.n) continue;
+      this.publisher.publish(`user:${id}`, {
+        type: 'match.invite',
+        data: { matchId, code: match.join_code, from: user.displayName, gameId: match.game_id, gameName, stakeUnits: match.stake_units },
+      });
+      await this.notifications.notifyPlayer(id, {
+        type: 'MATCH_INVITE',
+        title: `${user.displayName} invited you to play`,
+        body: `${gameName} for ${formatTokens(match.stake_units)} each. Tap to join the room.`,
+        link,
+      });
+      sent.push(id);
+    }
+    return { sent };
   }
 
   async quickMatch(user: UserRecord, gameId: string, stakeUnits: number, clientKey: string): Promise<{ match: MatchDto; joined: boolean }> {

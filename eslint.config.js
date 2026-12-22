@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   // apps/web/public holds the original pmtarcade.com free games (plain browser scripts, served as-is)
-  { ignores: ['**/dist/**', '**/node_modules/**', '**/.wrangler/**', 'scripts/.seed/**', 'apps/web/public/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', '**/.wrangler/**', 'android/**', 'android-twa/**', 'scripts/.seed/**', 'apps/web/public/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

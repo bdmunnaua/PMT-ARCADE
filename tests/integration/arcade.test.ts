@@ -101,6 +101,6 @@ describe('free arcade games', () => {
     await play(alice, 3_000);
     const lb = await h.call('GET', '/api/arcade/leaderboard?game=neon-rush');
     expect(lb.body.data.rows[0]).toMatchObject({ playerNumber: alice.playerNumber, score: 3_000 });
-    expect((await h.call('GET', '/api/arcade/config')).body.data.games).toHaveLength(16);
+    expect((await h.call('GET', '/api/arcade/config')).body.data.games).toHaveLength(26);
   });
 });

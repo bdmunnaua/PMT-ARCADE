@@ -52,6 +52,17 @@ export interface MatchPlayerRow {
   display_name: string;
 }
 
+export interface RecentPlayerRow {
+  user_id: string;
+  username: string;
+  display_name: string;
+  player_number: number;
+  games: number;
+  last_at: number;
+  last_game_id: string;
+  last_game_name: string;
+}
+
 export class MatchRepository {
   constructor(
     private readonly db: D1Database,
@@ -173,6 +184,29 @@ export class MatchRepository {
     return this.db
       .prepare('INSERT INTO match_events (id, match_id, type, payload, actor_type, actor_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(ulid(), matchId, type, JSON.stringify(payload ?? {}), actorType, actorId, this.now());
+  }
+
+  /**
+   * People (not bots, not blocked accounts) who sat at a real game with this player, newest first,
+   * looking back over the player's last 200 rooms. The game columns come from the newest game together.
+   */
+  async recentPlayers(userId: string, limit: number): Promise<RecentPlayerRow[]> {
+    return all<RecentPlayerRow>(
+      this.db,
+      `SELECT o.user_id, p.username, p.display_name, p.player_number,
+              COUNT(DISTINCT m.id) AS games, MAX(m.started_at) AS last_at, m.game_id AS last_game_id, g.name AS last_game_name
+       FROM (SELECT match_id FROM match_players WHERE user_id = ? ORDER BY joined_at DESC LIMIT 200) mine
+       JOIN matches m ON m.id = mine.match_id AND m.started_at IS NOT NULL
+       JOIN match_players o ON o.match_id = m.id AND o.user_id <> ?
+       JOIN player_profiles p ON p.user_id = o.user_id
+       JOIN users u ON u.id = o.user_id AND u.account_status = 'ACTIVE'
+       JOIN games g ON g.id = m.game_id
+       WHERE substr(p.username, 1, 4) <> 'bot_'
+       GROUP BY o.user_id ORDER BY last_at DESC LIMIT ?`,
+      userId,
+      userId,
+      limit,
+    );
   }
 
   async gameNames(ids: string[]): Promise<Map<string, string>> {

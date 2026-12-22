@@ -8,6 +8,7 @@ import type { GameModule } from '@arena/shared';
 import { callBridgeModule } from './call-bridge/module';
 import { carromModule } from './carrom/module';
 import { chessModule } from './chess/module';
+import { hazariModule } from './hazari/module';
 import { ludoModule } from './ludo/module';
 import { twentyNineModule } from './twenty-nine/module';
 
@@ -18,6 +19,7 @@ export const ROOM_GAME_MODULES: Record<string, GameModule<any>> = {
   [twentyNineModule.moduleKey]: twentyNineModule,
   [carromModule.moduleKey]: carromModule,
   [chessModule.moduleKey]: chessModule,
+  [hazariModule.moduleKey]: hazariModule,
 };
 
-export { ludoModule, callBridgeModule, twentyNineModule, carromModule, chessModule };
+export { ludoModule, callBridgeModule, twentyNineModule, carromModule, chessModule, hazariModule };

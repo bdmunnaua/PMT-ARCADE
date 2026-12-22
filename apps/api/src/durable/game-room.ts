@@ -26,7 +26,7 @@ export class GameRoom extends DurableObject<Env> {
 
   private services() {
     const publisher = this.env.REALTIME ? new DurableObjectPublisher(this.env.REALTIME, (p) => this.ctx.waitUntil(p)) : new NoopPublisher();
-    return createServices(this.env, { requestId: `room-${crypto.randomUUID()}`, ip: null, userAgent: 'game-room', country: null }, { publisher });
+    return createServices(this.env, { requestId: `room-${crypto.randomUUID()}`, ip: null, userAgent: 'game-room', country: null }, { publisher, waitUntil: (p) => this.ctx.waitUntil(p) });
   }
 
   /** Loads (or creates) the engine for this match. Returns an error string when the room cannot run. */

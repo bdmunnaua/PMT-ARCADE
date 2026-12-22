@@ -79,3 +79,36 @@
       linear-gradient(135deg, #1a1036, #0f1b33);
   }
 }
+
+/* a live game filling the screen (MatchDetail): the page behind it stays still and the bottom menu hides */
+body.game-full-open {
+  overflow: hidden;
+}
+body.game-full-open .app-bottom-nav {
+  display: none;
+}
+
+/* friend invite pop-up */
+@keyframes invite-in {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Phones with a notch, and the Android app (it draws under the status bar since Android 15):
+   keep headers and full-screen views clear of the clock and battery icons. The app also passes
+   the bar heights as --safe-area-inset-* (for web views that report env() as 0). */
+:root {
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+}
+.app-header {
+  height: calc(4rem + var(--sat));
+  padding-top: var(--sat);
+}
+.safe-top {
+  padding-top: calc(0.75rem + var(--sat));
+}
+.safe-area {
+  padding-top: var(--sat);
+  padding-bottom: var(--sab);
+}

@@ -29,7 +29,7 @@ describe('matches, escrow and the 1% settlement engine', () => {
   });
 
   it('refuses disabled games and stakes outside the allowed range', async () => {
-    const off = await h.call('POST', '/api/matches', { token: a.token, body: { gameId: 'game-07', stakeUnits: TOKENS(10) } });
+    const off = await h.call('POST', '/api/matches', { token: a.token, body: { gameId: 'game-08', stakeUnits: TOKENS(10) } });
     expect(off.body.error?.code).toBe('GAME_UNAVAILABLE');
     const tiny = await h.call('POST', '/api/matches', { token: a.token, body: { gameId: 'game-06', stakeUnits: 1 } });
     expect(tiny.body.error?.code).toBe('STAKE_OUT_OF_RANGE');
@@ -115,6 +115,32 @@ describe('matches, escrow and the 1% settlement engine', () => {
     const second = await h.call('POST', `/api/matches/${id}/rematch`, { token: a.token });
     expect(second.body.data).toMatchObject({ id: next.id, status: 'READY', playerCount: 2 });
     expect((await h.integrity()).status).toBe('PASS');
+  });
+
+  it('recent players: invite someone you played with straight to your private room', async () => {
+    const id = await readyMatch(TOKENS(500));
+    const s = h.services();
+    await s.matches.markPlaying(id, 'GAME_SERVER', null);
+    await s.settlement.settleMatch({ matchId: id, outcome: { type: 'WIN', winnerUserId: a.id }, source: 'GAME_SERVER', resultProof: 'test' });
+    const rp = await h.call('GET', '/api/matches/recent-players', { token: a.token });
+    const recent = rp.body.data as { userId: string; games: number }[];
+    expect(recent).toEqual([expect.objectContaining({ userId: b.id, games: 1 })]);
+
+    const created = await h.call('POST', '/api/matches', { token: a.token, body: { gameId: 'game-06', stakeUnits: TOKENS(200), visibility: 'PRIVATE' }, headers: { 'idempotency-key': `create-${crypto.randomUUID()}` } });
+    const room = created.body.data.match as { id: string; joinCode: string };
+    // strangers cannot be invited, and only people in the room can invite
+    const zed = await h.player('zed');
+    expect((await h.call('POST', `/api/matches/${room.id}/invite`, { token: a.token, body: { userIds: [zed.id] } })).body.error?.code).toBe('FORBIDDEN');
+    expect((await h.call('POST', `/api/matches/${room.id}/invite`, { token: b.token, body: { userIds: [a.id] } })).body.error?.code).toBe('FORBIDDEN');
+
+    const sent = await h.call('POST', `/api/matches/${room.id}/invite`, { token: a.token, body: { userIds: [b.id] } });
+    expect(sent.body.data).toEqual({ sent: [b.id] });
+    // asking again within a minute does not spam
+    expect((await h.call('POST', `/api/matches/${room.id}/invite`, { token: a.token, body: { userIds: [b.id] } })).body.data).toEqual({ sent: [] });
+    const note = await h.db.prepare("SELECT link FROM notifications WHERE type = 'MATCH_INVITE' AND user_id = ?").bind(b.id).all<{ link: string }>();
+    expect(note.results).toEqual([{ link: `/r/${room.joinCode}` }]);
+    const joined = await h.call('POST', '/api/matches/join-by-code', { token: b.token, body: { code: room.joinCode } });
+    expect(joined.body.data).toMatchObject({ id: room.id, status: 'READY' });
   });
 
   it('draw refunds both stakes with no fee', async () => {
